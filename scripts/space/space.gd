@@ -46,6 +46,9 @@ func _ready() -> void:
 	player.died.connect(_on_player_died)
 	GameState.passed_out.connect(_on_passed_out)
 	GameState.location_provider = _capture_location
+	if not GameState.flags.get("help_seen_space", false):
+		GameState.flags["help_seen_space"] = true
+		ControlsHelp.open.call_deferred("space")
 
 
 func _exit_tree() -> void:

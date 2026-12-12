@@ -17,6 +17,7 @@ func _ready() -> void:
 	GameState.location_provider = _capture_location
 	GameState.passed_out.connect(_on_passed_out)
 	undock_button.pressed.connect(_undock)
+	info.text = "Pulsa H para ver los controles."
 	_refresh()
 
 

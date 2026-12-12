@@ -52,6 +52,8 @@ func _ready() -> void:
 	character.prompt_changed.connect(func(t: String): prompt_label.text = t)
 	if not GameState.flags.get("intro_seen", false):
 		_show_intro.call_deferred()
+	else:
+		_show_help_first_time.call_deferred()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -143,7 +145,17 @@ func _on_modal_closed() -> void:
 
 func _show_intro() -> void:
 	var ui := show_dialog(INTRO_TITLE, INTRO_TEXT % GameState.player_name)
-	ui.closed.connect(func(): GameState.flags["intro_seen"] = true)
+	ui.closed.connect(func():
+		GameState.flags["intro_seen"] = true
+		_show_help_first_time.call_deferred())
+
+
+## La primera vez en la base se muestran los controles a pie.
+func _show_help_first_time() -> void:
+	if GameState.flags.get("help_seen_base", false):
+		return
+	GameState.flags["help_seen_base"] = true
+	ControlsHelp.open("base")
 
 
 func try_repair() -> void:

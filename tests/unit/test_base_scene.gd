@@ -8,6 +8,7 @@ func test_base_scene_layout_and_hoe():
 	GameState.new_game("Test")
 	GameState.running = false
 	GameState.flags["intro_seen"] = true
+	GameState.flags["help_seen_base"] = true
 	var base = BaseScene.instantiate()
 	tree.root.add_child(base)
 	await tree.physics_frame

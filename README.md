@@ -16,6 +16,8 @@ se guarda al dormir.
 
 ## Controles
 
+Pulsa **H** (o F1) en cualquier momento para ver en pantalla las teclas del sitio donde estás.
+
 **En la nave**
 
 | Tecla | Acción |
@@ -41,6 +43,22 @@ se guarda al dormir.
 | Clic izquierdo | Usar la herramienta sobre la parcela |
 | TAB | Pasar objetos entre la mochila y la bodega de la nave |
 | Q / E o clic derecho + ratón | Girar la cámara |
+
+## Plan de desarrollo
+
+- **[Documento de diseño completo](docs/superpowers/specs/2026-12-12-juego-espacial-design.md):** la visión del juego, todos sus sistemas y la hoja de ruta.
+- **[Plan de la Etapa 1](docs/superpowers/plans/2026-12-12-etapa-1-bucle-central.md):** las tareas con las que se construyó el bucle central.
+
+| Etapa | Contenido | Estado |
+|---|---|---|
+| 1 | El bucle central: base, huerto, fábrica, minería, estación, días y guardado | ✅ Hecha |
+| 2 | La galaxia: mapa galáctico, hipersalto, varias estaciones y economía | Pendiente |
+| 3 | Planetas y descubrimiento: aterrizar a pie, especies, enciclopedia | Pendiente |
+| 4 | El hogar crece: construcción, personal, calendario y eventos | Pendiente |
+| 5 | Civilizaciones: primer contacto, diplomacia y reputación | Pendiente |
+| 6 | Piratería: ser pirata, recompensas y defensas | Pendiente |
+| 7 | Imperio: mapa estratégico, flotas y conquista | Pendiente |
+| 8 | Pulido y final: historia, música, menús y arte | Pendiente |
 
 ## Tests
 

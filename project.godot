@@ -21,6 +21,7 @@ Controls="*res://scripts/controls.gd"
 SaveManager="*res://scripts/autoload/save_manager.gd"
 GameState="*res://scripts/autoload/game_state.gd"
 SceneManager="*res://scripts/autoload/scene_manager.gd"
+ControlsHelp="*res://scripts/ui/controls_help.gd"
 
 [display]
 

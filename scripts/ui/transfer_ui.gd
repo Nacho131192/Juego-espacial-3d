@@ -36,7 +36,7 @@ func _column(parent: Node, header: Label) -> VBoxContainer:
 	col.add_child(header)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.custom_minimum_size.y = 360
+	scroll.custom_minimum_size.y = minf(320.0, get_viewport_rect().size.y * 0.45)
 	col.add_child(scroll)
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL

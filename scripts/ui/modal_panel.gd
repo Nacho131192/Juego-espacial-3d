@@ -19,7 +19,7 @@ func _init() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	panel = PanelContainer.new()
-	panel.custom_minimum_size = Vector2(900, 520)
+	panel.custom_minimum_size = Vector2(900, 480)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.07, 0.08, 0.11, 0.97)
 	style.set_border_width_all(2)
@@ -35,6 +35,12 @@ func _init() -> void:
 	title_label.add_theme_font_size_override("font_size", 26)
 	title_label.add_theme_color_override("font_color", Color(0.6, 1, 1))
 	body.add_child(title_label)
+
+
+func _ready() -> void:
+	# Que la ventana nunca sea más grande que la pantalla.
+	var screen := get_viewport_rect().size
+	panel.custom_minimum_size = panel.custom_minimum_size.min(screen * Vector2(0.92, 0.85))
 
 
 func _unhandled_input(event: InputEvent) -> void:

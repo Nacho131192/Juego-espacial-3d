@@ -27,6 +27,7 @@ const ACTIONS := {
 	"herramienta_2": [KEY_2],
 	"herramienta_3": [KEY_3],
 	"cerrar": [KEY_ESCAPE],
+	"ayuda": [KEY_H, KEY_F1],
 }
 
 

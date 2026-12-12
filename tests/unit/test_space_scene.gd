@@ -10,6 +10,7 @@ func test_space_scene_layout():
 	GameState.arrival = ""
 	GameState.location = "space"
 	GameState.ship_position = Vector3(0, 300, 0)
+	GameState.flags["help_seen_space"] = true
 	var space = SpaceScene.instantiate()
 	tree.root.add_child(space)
 	await tree.physics_frame
