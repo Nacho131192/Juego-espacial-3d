@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "escudo_reforzado"
+display_name = "Casco reforzado"
+description = "Aumenta la resistencia máxima del casco (100 → 150)."
+price = 1800
+stat = "max_hull"
+value = 150.0

@@ -14,6 +14,19 @@ const ACTIONS := {
 	"disparar": [KEY_SPACE],
 	"turbo": [KEY_SHIFT],
 	"reiniciar": [KEY_ENTER, KEY_KP_ENTER],
+	"interactuar": [KEY_F],
+	"modo_laser": [KEY_R],
+	"dormir": [KEY_B],
+	"inventario": [KEY_TAB],
+	"mover_adelante": [KEY_W],
+	"mover_atras": [KEY_S],
+	"mover_izquierda": [KEY_A],
+	"mover_derecha": [KEY_D],
+	"correr": [KEY_SHIFT],
+	"herramienta_1": [KEY_1],
+	"herramienta_2": [KEY_2],
+	"herramienta_3": [KEY_3],
+	"cerrar": [KEY_ESCAPE],
 }
 
 

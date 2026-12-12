@@ -9,6 +9,8 @@ var damage := 1
 var collision_mask := 6
 var color := Color(0.35, 1.0, 1.0)
 var lifetime := 2.5
+## "combat" o "mining".
+var kind := "combat"
 
 
 func _ready() -> void:
@@ -45,7 +47,7 @@ func _physics_process(delta: float) -> void:
 	if not hit.is_empty():
 		var target = hit["collider"]
 		if target != null and target.has_method("take_damage"):
-			target.take_damage(damage)
+			target.take_damage(damage, kind)
 		var spark = ExplosionScript.new()
 		spark.size = 0.8
 		spark.color = color

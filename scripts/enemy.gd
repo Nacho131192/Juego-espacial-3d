@@ -15,13 +15,21 @@ const ExplosionScript := preload("res://scripts/explosion.gd")
 @export var bullet_speed := 120.0
 @export var bullet_damage := 6
 @export var points := 100
+## Recompensa en créditos al derribarlo.
+@export var bounty := 50
+## Centro de su zona de patrulla.
+@export var home := Vector3.ZERO
+@export var patrol_radius := 220.0
+## Distancia a la que detecta al jugador.
+@export var aggro_range := 300.0
 
-## Nodo al que persigue (el jugador). Lo asigna main.gd.
+## Nodo al que persigue (el jugador). Lo asigna space.gd.
 var target = null
 
 var _fire_timer := 2.0
 var _evade_timer := 0.0
 var _evade_dir := Vector3.ZERO
+var _patrol_angle := 0.0
 
 @onready var muzzle: Marker3D = $Model/Muzzle
 @onready var eye_light: OmniLight3D = $Model/EyeLight
@@ -30,12 +38,18 @@ var _evade_dir := Vector3.ZERO
 func _ready() -> void:
 	add_to_group("enemies")
 	_fire_timer = randf_range(1.5, 3.5)
+	_patrol_angle = randf() * TAU
 	velocity = -global_basis.z * max_speed * 0.5
 
 
 func _physics_process(delta: float) -> void:
-	var has_target: bool = target != null and is_instance_valid(target) and target.alive
-	var desired := -global_basis.z
+	var has_target: bool = target != null and is_instance_valid(target) and target.alive \
+		and target.global_position.distance_to(global_position) < aggro_range \
+		and target.global_position.distance_to(home) < aggro_range + patrol_radius
+	# Patrulla en círculo alrededor de su zona.
+	_patrol_angle += delta * max_speed * 0.6 / patrol_radius
+	var patrol_point := home + Vector3(cos(_patrol_angle), 0.15 * sin(_patrol_angle * 2.0), sin(_patrol_angle)) * patrol_radius
+	var desired := (patrol_point - global_position).normalized()
 	var speed := max_speed * 0.6
 	var dist := INF
 	var aim_point := Vector3.ZERO
@@ -98,7 +112,7 @@ func _fire(aim_point: Vector3) -> void:
 	get_parent().add_child(bullet)
 
 
-func take_damage(amount: int) -> void:
+func take_damage(amount: int, _kind := "combat") -> void:
 	if health <= 0:
 		return
 	health -= amount
@@ -108,5 +122,6 @@ func take_damage(amount: int) -> void:
 		boom.size = 3.5
 		boom.position = global_position
 		get_parent().add_child(boom)
+		GameState.add_credits(bounty)
 		destroyed.emit(points, global_position)
 		queue_free()

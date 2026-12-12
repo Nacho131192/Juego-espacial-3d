@@ -1,20 +1,20 @@
 extends CharacterBody3D
-## Nave del jugador: vuelo libre en el espacio con cámara de persecución.
+## Nave del jugador: vuelo libre, láser de combate y láser minero.
+## El casco vive en GameState para que se conserve entre escenas.
 
-signal health_changed(value: int, max_value: int)
 signal died
 
 const BulletScript := preload("res://scripts/bullet.gd")
 const ExplosionScript := preload("res://scripts/explosion.gd")
 
-@export_group("Vida")
-@export var max_health := 100
+const COMBAT_COLOR := Color(0.35, 1.0, 1.0)
+const MINING_COLOR := Color(1.0, 0.55, 0.15)
 
 @export_group("Velocidad")
 @export var cruise_speed := 30.0
 @export var max_speed := 65.0
 @export var turbo_speed := 110.0
-## Cuánto sube o baja la velocidad por segundo al pulsar W/S.
+## Cuánto sube o baja la velocidad por segundo al pulsar ↑/↓.
 @export var throttle_rate := 30.0
 
 @export_group("Giro")
@@ -26,6 +26,7 @@ const ExplosionScript := preload("res://scripts/explosion.gd")
 
 @export_group("Armas")
 @export var fire_interval := 0.11
+@export var mining_interval := 0.25
 @export var bullet_speed := 180.0
 ## Ángulo (grados) dentro del cual los disparos se corrigen solos hacia un enemigo.
 @export var aim_assist_degrees := 6.0
@@ -34,10 +35,13 @@ const ExplosionScript := preload("res://scripts/explosion.gd")
 @export var camera_offset := Vector3(0, 2.6, 10.0)
 @export var camera_smoothing := 8.0
 
-var health := 100
 var alive := true
 var speed := 0.0
 var throttle := 0.0
+## "combat" o "mining".
+var laser_mode := "combat"
+## Si es false, la nave no responde a los controles (por ejemplo, durante un fundido).
+var controls_enabled := true
 
 var _angular := Vector3.ZERO
 var _mouse := Vector2.ZERO
@@ -56,12 +60,17 @@ var _next_gun := 0
 
 func _ready() -> void:
 	add_to_group("player")
-	health = max_health
 	throttle = cruise_speed
-	speed = cruise_speed
-	velocity = -global_basis.z * speed
+	speed = 0.0
+	velocity = Vector3.ZERO
+	snap_camera()
+
+
+## Coloca la cámara detrás de la nave sin animación (tras aparecer o teletransportar).
+func snap_camera() -> void:
 	camera.global_transform = _camera_target()
 	camera.reset_physics_interpolation()
+	reset_physics_interpolation()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -71,36 +80,40 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif event.is_action_pressed("modo_laser") and alive:
+		laser_mode = "mining" if laser_mode == "combat" else "combat"
 
 
 func _physics_process(delta: float) -> void:
 	if alive:
 		_fly(delta)
-		_shoot(delta)
+		if controls_enabled:
+			_shoot(delta)
 		_invulnerable = maxf(_invulnerable - delta, 0.0)
 	_update_camera(delta)
 
 
 func _fly(delta: float) -> void:
-	# --- Velocidad ---
-	if Input.is_action_pressed("acelerar"):
-		throttle = minf(throttle + throttle_rate * delta, max_speed)
-	if Input.is_action_pressed("frenar"):
-		throttle = maxf(throttle - throttle_rate * delta, 0.0)
-	var boosting := Input.is_action_pressed("turbo")
+	var steer := Vector3.ZERO
+	var boosting := false
+	if controls_enabled:
+		if Input.is_action_pressed("acelerar"):
+			throttle = minf(throttle + throttle_rate * delta, max_speed)
+		if Input.is_action_pressed("frenar"):
+			throttle = maxf(throttle - throttle_rate * delta, 0.0)
+		boosting = Input.is_action_pressed("turbo")
+		steer = Vector3(
+			Input.get_axis("morro_abajo", "morro_arriba"),
+			Input.get_axis("girar_derecha", "girar_izquierda"),
+			Input.get_axis("alabeo_izquierda", "alabeo_derecha"))
+		steer.x = clampf(steer.x - _mouse.y * mouse_sensitivity, -1.0, 1.0)
+		steer.y = clampf(steer.y - _mouse.x * mouse_sensitivity, -1.0, 1.0)
+		if invert_pitch:
+			steer.x = -steer.x
+	_mouse = Vector2.ZERO
+
 	var wanted := turbo_speed if boosting else throttle
 	speed = lerpf(speed, wanted, 1.0 - exp(-(3.0 if boosting else 2.0) * delta))
-
-	# --- Rotación (x = cabeceo, y = giro, z = alabeo) ---
-	var steer := Vector3(
-		Input.get_axis("morro_abajo", "morro_arriba"),
-		Input.get_axis("girar_derecha", "girar_izquierda"),
-		Input.get_axis("alabeo_izquierda", "alabeo_derecha"))
-	steer.x = clampf(steer.x - _mouse.y * mouse_sensitivity, -1.0, 1.0)
-	steer.y = clampf(steer.y - _mouse.x * mouse_sensitivity, -1.0, 1.0)
-	_mouse = Vector2.ZERO
-	if invert_pitch:
-		steer.x = -steer.x
 
 	var rates := Vector3(pitch_rate, yaw_rate, roll_rate)
 	_angular = _angular.lerp(steer * rates, 1.0 - exp(-6.0 * delta))
@@ -114,7 +127,7 @@ func _fly(delta: float) -> void:
 	model.rotation.z = lerpf(model.rotation.z, _angular.y * 0.45, k)
 	model.rotation.x = lerpf(model.rotation.x, _angular.x * 0.12, k)
 
-	# --- Movimiento (con un poco de inercia) ---
+	# Movimiento con un poco de inercia.
 	var forward := -global_basis.z
 	velocity = velocity.lerp(forward * speed, 1.0 - exp(-2.5 * delta))
 	var hit := move_and_collide(velocity * delta)
@@ -132,26 +145,34 @@ func _crash(hit: KinematicCollision3D) -> void:
 	speed *= 0.3
 	if other is Node and other.is_in_group("enemies"):
 		other.take_damage(999)
-	if _invulnerable <= 0.0:
-		take_damage(int(clampf(impact * 0.5, 8.0, 35.0)), 1.0)
+	# Rozar algo a poca velocidad no hace daño (por ejemplo, al aterrizar).
+	if _invulnerable <= 0.0 and impact > 12.0:
+		take_damage(int(clampf(impact * 0.5, 8.0, 35.0)), "combat", 1.0)
 
 
 func _shoot(delta: float) -> void:
 	_fire_cooldown -= delta
 	if _fire_cooldown > 0.0 or not Input.is_action_pressed("disparar"):
 		return
-	_fire_cooldown = fire_interval
+	var mining := laser_mode == "mining"
+	_fire_cooldown = mining_interval if mining else fire_interval
 
 	var gun: Marker3D = gun_left if _next_gun == 0 else gun_right
 	_next_gun = 1 - _next_gun
 	var origin := gun.global_position
-	var dir := _aim_direction(origin)
+	var dir := -global_basis.z if mining else _aim_direction(origin)
 
 	var bullet = BulletScript.new()
 	bullet.speed = bullet_speed + speed
-	bullet.damage = 1
-	bullet.collision_mask = 2 | 4  # enemigos y asteroides
-	bullet.color = Color(0.35, 1.0, 1.0)
+	if mining:
+		bullet.kind = "mining"
+		bullet.damage = maxi(int(GameState.mining_power), 1)
+		bullet.collision_mask = 4  # solo asteroides
+		bullet.color = MINING_COLOR
+	else:
+		bullet.damage = 1
+		bullet.collision_mask = 2 | 4  # enemigos y asteroides
+		bullet.color = COMBAT_COLOR
 	bullet.transform = Transform3D(Basis.looking_at(dir, global_basis.y), origin)
 	get_parent().add_child(bullet)
 
@@ -169,30 +190,22 @@ func _aim_direction(origin: Vector3) -> Vector3:
 		if dist > 350.0:
 			continue
 		var predicted := enemy.global_position + enemy.velocity * (dist / (bullet_speed + speed))
-		var dir := (predicted - origin).normalized()
-		var angle := forward.angle_to(dir)
+		var to_target := (predicted - origin).normalized()
+		var angle := forward.angle_to(to_target)
 		if angle < best_angle:
 			best_angle = angle
-			best = dir
+			best = to_target
 	return best
 
 
-func take_damage(amount: int, invulnerability := 0.15) -> void:
+func take_damage(amount: int, _kind := "combat", invulnerability := 0.15) -> void:
 	if not alive or _invulnerable > 0.0:
 		return
-	health = maxi(health - amount, 0)
+	GameState.set_hull(GameState.hull - amount)
 	_invulnerable = invulnerability
 	_shake = clampf(_shake + amount / 25.0, 0.0, 1.2)
-	health_changed.emit(health, max_health)
-	if health == 0:
+	if GameState.hull <= 0:
 		_die()
-
-
-func heal(amount: int) -> void:
-	if not alive:
-		return
-	health = mini(health + amount, max_health)
-	health_changed.emit(health, max_health)
 
 
 func _die() -> void:
@@ -218,5 +231,5 @@ func _update_camera(delta: float) -> void:
 	if _shake > 0.0:
 		camera.global_position += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.4
 		_shake = move_toward(_shake, 0.0, delta * 2.0)
-	var boosting := alive and Input.is_action_pressed("turbo")
+	var boosting := alive and controls_enabled and Input.is_action_pressed("turbo")
 	camera.fov = lerpf(camera.fov, 84.0 if boosting else 72.0, 1.0 - exp(-4.0 * delta))

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CropData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/crop_data.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "helecho"
+seed_id = "semilla_helecho"
+harvest_id = "helecho_plasma"
+days_to_grow = 5
+regrows = true
+regrow_days = 2

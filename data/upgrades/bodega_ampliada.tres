@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="UpgradeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/upgrade_data.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "bodega_ampliada"
+display_name = "Bodega ampliada"
+description = "Duplica la capacidad de la bodega de la nave (20 → 40)."
+price = 1500
+stat = "hold_capacity"
+value = 40.0

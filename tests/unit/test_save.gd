@@ -1,0 +1,55 @@
+extends "res://tests/test_case.gd"
+
+const GameStateScript := preload("res://scripts/autoload/game_state.gd")
+const SaveManagerScript := preload("res://scripts/autoload/save_manager.gd")
+const TEST_PATH := "user://test_save2.json"
+
+
+func _sm() -> Node:
+	var sm = SaveManagerScript.new()
+	sm.path = TEST_PATH
+	if FileAccess.file_exists(TEST_PATH):
+		DirAccess.remove_absolute(TEST_PATH)
+	return sm
+
+
+func _done(sm: Node) -> void:
+	if FileAccess.file_exists(TEST_PATH):
+		DirAccess.remove_absolute(TEST_PATH)
+	sm.free()
+
+
+func test_missing_file():
+	var sm := _sm()
+	assert_false(sm.has_save())
+	assert_eq(sm.load_game(), {})
+	_done(sm)
+
+
+func test_corrupt_json():
+	var sm := _sm()
+	var f := FileAccess.open(TEST_PATH, FileAccess.WRITE)
+	f.store_string("{roto")
+	f.close()
+	assert_eq(sm.load_game(), {})
+	assert_false(sm.has_save())
+	_done(sm)
+
+
+func test_save_and_load():
+	var sm := _sm()
+	sm.save_game({"credits": 5})
+	assert_true(sm.has_save())
+	assert_eq(int(sm.load_game().get("credits", 0)), 5)
+	_done(sm)
+
+
+func test_partial_dict_loads_defaults():
+	var gs = GameStateScript.new()
+	gs._ready()
+	gs.load_dict({"credits": 77})
+	assert_eq(gs.credits, 77)
+	assert_eq(gs.hold.capacity, 20)
+	assert_eq(gs.storage.capacity, 200)
+	assert_eq(gs.clock.day, 1)
+	gs.free()

@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/base/plot.gd" id="1_plot"]
+
+[sub_resource type="BoxMesh" id="Mesh_soil"]
+size = Vector3(2.1, 0.25, 2.1)
+
+[sub_resource type="SphereMesh" id="Mesh_plant"]
+radius = 0.45
+height = 1.1
+radial_segments = 8
+rings = 4
+
+[sub_resource type="StandardMaterial3D" id="Mat_rubble"]
+albedo_color = Color(0.3, 0.28, 0.27, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="Mesh_rubble"]
+material = SubResource("Mat_rubble")
+size = Vector3(0.7, 0.4, 0.6)
+
+[node name="Plot" type="Node3D"]
+script = ExtResource("1_plot")
+
+[node name="Soil" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0)
+mesh = SubResource("Mesh_soil")
+
+[node name="Plant" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+mesh = SubResource("Mesh_plant")
+
+[node name="Rubble" type="Node3D" parent="."]
+
+[node name="Rock1" type="MeshInstance3D" parent="Rubble"]
+transform = Transform3D(0.9, 0, 0.4, 0, 1, 0, -0.4, 0, 0.9, -0.4, 0.4, 0.3)
+mesh = SubResource("Mesh_rubble")
+
+[node name="Rock2" type="MeshInstance3D" parent="Rubble"]
+transform = Transform3D(0.7, 0.3, 0, -0.3, 0.7, 0, 0, 0, 1, 0.45, 0.35, -0.35)
+mesh = SubResource("Mesh_rubble")
+
+[node name="Rock3" type="MeshInstance3D" parent="Rubble"]
+transform = Transform3D(0.6, 0, -0.5, 0, 0.8, 0, 0.5, 0, 0.6, 0.1, 0.55, 0.1)
+mesh = SubResource("Mesh_rubble")

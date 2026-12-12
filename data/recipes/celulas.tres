@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/recipe_data.gd" id="1_s"]
+
+[resource]
+script = ExtResource("1_s")
+id = "celulas"
+display_name = "Células de energía"
+inputs = {
+"helecho_plasma": 2,
+"cristal": 1
+}
+output_id = "celula_energia"
+output_qty = 1
+minutes = 240
