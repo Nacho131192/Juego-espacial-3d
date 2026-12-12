@@ -1,0 +1,142 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
+
+[sub_resource type="BoxShape3D" id="Shape_ship"]
+size = Vector3(4.6, 1.2, 4.2)
+
+[sub_resource type="StandardMaterial3D" id="Mat_hull"]
+albedo_color = Color(0.78, 0.8, 0.86, 1)
+metallic = 0.7
+roughness = 0.3
+
+[sub_resource type="StandardMaterial3D" id="Mat_accent"]
+albedo_color = Color(1, 0.45, 0.1, 1)
+metallic = 0.3
+roughness = 0.4
+emission_enabled = true
+emission = Color(1, 0.35, 0.05, 1)
+emission_energy_multiplier = 0.6
+
+[sub_resource type="StandardMaterial3D" id="Mat_glass"]
+albedo_color = Color(0.2, 0.6, 1, 1)
+metallic = 0.9
+roughness = 0.05
+emission_enabled = true
+emission = Color(0.1, 0.4, 0.9, 1)
+emission_energy_multiplier = 1.5
+
+[sub_resource type="StandardMaterial3D" id="Mat_dark"]
+albedo_color = Color(0.15, 0.16, 0.2, 1)
+metallic = 0.8
+roughness = 0.4
+
+[sub_resource type="StandardMaterial3D" id="Mat_glow"]
+albedo_color = Color(0.4, 0.9, 1, 1)
+emission_enabled = true
+emission = Color(0.4, 0.9, 1, 1)
+emission_energy_multiplier = 6.0
+
+[sub_resource type="CapsuleMesh" id="Mesh_fuselage"]
+material = SubResource("Mat_hull")
+radius = 0.55
+height = 4.0
+
+[sub_resource type="SphereMesh" id="Mesh_cockpit"]
+material = SubResource("Mat_glass")
+radius = 0.42
+height = 0.6
+
+[sub_resource type="PrismMesh" id="Mesh_wing"]
+material = SubResource("Mat_hull")
+size = Vector3(5, 2.4, 0.12)
+
+[sub_resource type="BoxMesh" id="Mesh_wingtip"]
+material = SubResource("Mat_accent")
+size = Vector3(0.12, 0.8, 1)
+
+[sub_resource type="BoxMesh" id="Mesh_tail"]
+material = SubResource("Mat_hull")
+size = Vector3(0.1, 1, 1.2)
+
+[sub_resource type="CylinderMesh" id="Mesh_engine"]
+material = SubResource("Mat_dark")
+top_radius = 0.32
+bottom_radius = 0.38
+height = 1.2
+
+[sub_resource type="SphereMesh" id="Mesh_glow"]
+material = SubResource("Mat_glow")
+radius = 0.28
+height = 0.4
+
+[node name="Player" type="CharacterBody3D"]
+collision_mask = 6
+motion_mode = 1
+script = ExtResource("1_player")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.4)
+shape = SubResource("Shape_ship")
+
+[node name="Model" type="Node3D" parent="."]
+
+[node name="Fuselage" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0)
+mesh = SubResource("Mesh_fuselage")
+
+[node name="Cockpit" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, -0.6)
+mesh = SubResource("Mesh_cockpit")
+
+[node name="Wing" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, -0.1, 0.6)
+mesh = SubResource("Mesh_wing")
+
+[node name="WingTipLeft" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.1, 0.3, 1.4)
+mesh = SubResource("Mesh_wingtip")
+
+[node name="WingTipRight" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.1, 0.3, 1.4)
+mesh = SubResource("Mesh_wingtip")
+
+[node name="Tail" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 1.4)
+mesh = SubResource("Mesh_tail")
+
+[node name="EngineLeft" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -0.75, 0, 1.7)
+mesh = SubResource("Mesh_engine")
+
+[node name="EngineRight" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.75, 0, 1.7)
+mesh = SubResource("Mesh_engine")
+
+[node name="GlowLeft" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.75, 0, 2.3)
+cast_shadow = 0
+mesh = SubResource("Mesh_glow")
+
+[node name="GlowRight" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.75, 0, 2.3)
+cast_shadow = 0
+mesh = SubResource("Mesh_glow")
+
+[node name="EngineLight" type="OmniLight3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2.8)
+light_color = Color(0.4, 0.9, 1, 1)
+light_energy = 2.0
+omni_range = 5.0
+
+[node name="GunLeft" type="Marker3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, -0.1, -0.4)
+
+[node name="GunRight" type="Marker3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, -0.1, -0.4)
+
+[node name="Camera3D" type="Camera3D" parent="."]
+top_level = true
+current = true
+fov = 72.0
+far = 8000.0

@@ -1,0 +1,95 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemy.gd" id="1_enemy"]
+
+[sub_resource type="SphereShape3D" id="Shape_enemy"]
+radius = 1.7
+
+[sub_resource type="StandardMaterial3D" id="Mat_enemy_hull"]
+albedo_color = Color(0.18, 0.18, 0.22, 1)
+metallic = 0.8
+roughness = 0.35
+
+[sub_resource type="StandardMaterial3D" id="Mat_enemy_accent"]
+albedo_color = Color(0.6, 0.08, 0.08, 1)
+metallic = 0.5
+roughness = 0.4
+
+[sub_resource type="StandardMaterial3D" id="Mat_enemy_glow"]
+albedo_color = Color(1, 0.15, 0.1, 1)
+emission_enabled = true
+emission = Color(1, 0.1, 0.05, 1)
+emission_energy_multiplier = 5.0
+
+[sub_resource type="SphereMesh" id="Mesh_body"]
+material = SubResource("Mat_enemy_hull")
+
+[sub_resource type="SphereMesh" id="Mesh_eye"]
+material = SubResource("Mat_enemy_glow")
+radius = 0.35
+height = 0.5
+
+[sub_resource type="BoxMesh" id="Mesh_blade"]
+material = SubResource("Mat_enemy_accent")
+size = Vector3(0.15, 2.6, 1.8)
+
+[sub_resource type="BoxMesh" id="Mesh_blade_glow"]
+material = SubResource("Mat_enemy_glow")
+size = Vector3(0.2, 0.2, 1.9)
+
+[sub_resource type="SphereMesh" id="Mesh_engine_glow"]
+material = SubResource("Mat_enemy_glow")
+radius = 0.3
+height = 0.5
+
+[node name="Enemy" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 4
+motion_mode = 1
+script = ExtResource("1_enemy")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape_enemy")
+
+[node name="Model" type="Node3D" parent="."]
+
+[node name="Body" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1.1, 0, 0, 0, 0.6, 0, 0, 0, 1.6, 0, 0, 0)
+mesh = SubResource("Mesh_body")
+
+[node name="Eye" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, -1.45)
+cast_shadow = 0
+mesh = SubResource("Mesh_eye")
+
+[node name="BladeLeft" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, 0, 0.3)
+mesh = SubResource("Mesh_blade")
+
+[node name="BladeRight" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 0, 0.3)
+mesh = SubResource("Mesh_blade")
+
+[node name="BladeGlowLeft" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, 1.3, 0.3)
+cast_shadow = 0
+mesh = SubResource("Mesh_blade_glow")
+
+[node name="BladeGlowRight" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 1.3, 0.3)
+cast_shadow = 0
+mesh = SubResource("Mesh_blade_glow")
+
+[node name="EngineGlow" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.6)
+cast_shadow = 0
+mesh = SubResource("Mesh_engine_glow")
+
+[node name="EyeLight" type="OmniLight3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2)
+light_color = Color(1, 0.2, 0.1, 1)
+light_energy = 1.5
+omni_range = 6.0
+
+[node name="Muzzle" type="Marker3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.2)
