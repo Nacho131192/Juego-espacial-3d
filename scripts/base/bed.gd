@@ -4,7 +4,7 @@ extends "res://scripts/base/interactable.gd"
 
 func _ready() -> void:
 	add_to_group("bed")
-	prompt = "F: dormir (guarda la partida)"
+	prompt = "E: dormir (guarda la partida)"
 
 
 func interact(_character) -> void:

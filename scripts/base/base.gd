@@ -26,6 +26,7 @@ const PLOT_SPACING := 2.6
 const PLOTS_PER_ROW := 6
 
 var ui_open := false
+var bar: ActionBar
 var _warning_time := 0.0
 
 @onready var character = $Character
@@ -33,7 +34,6 @@ var _warning_time := 0.0
 @onready var environment: Environment = $WorldEnvironment.environment
 @onready var farm_root: Node3D = $Farm
 @onready var stats: Label = $HUD/Stats
-@onready var tool_label: Label = $HUD/Tool
 @onready var prompt_label: Label = $HUD/Prompt
 @onready var warning_label: Label = $HUD/Warning
 
@@ -49,6 +49,8 @@ func _ready() -> void:
 		plot.index = i
 		plot.position = Vector3((i % PLOTS_PER_ROW) * PLOT_SPACING, 0, (i / PLOTS_PER_ROW) * PLOT_SPACING)
 		farm_root.add_child(plot)
+	bar = ActionBar.new()
+	$HUD.add_child(bar)
 	character.prompt_changed.connect(func(t: String): prompt_label.text = t)
 	if not GameState.flags.get("intro_seen", false):
 		_show_intro.call_deferred()
@@ -72,7 +74,7 @@ func _process(delta: float) -> void:
 	stats.text = "%s · DÍA %d · %s\nCRÉDITOS  %d\nMOCHILA  %d / %d" % [
 		GameState.player_name, clock.day, clock.time_string(), GameState.credits,
 		GameState.backpack.total(), GameState.backpack.capacity]
-	tool_label.text = "[1] Azada  [2] Regadera  [3] Semillas\n→ " + character.tool_label()
+	bar.show_slots(character.slot_labels(), character.selected_slot())
 	# Luz del día.
 	var d := clock.daylight()
 	sun.light_energy = lerpf(0.05, 1.3, d)

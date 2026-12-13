@@ -35,20 +35,22 @@ func get_prompt() -> String:
 	var p: Dictionary = farm.plots[index]
 	match p.state:
 		Farm.PlotState.EMPTY:
-			return "Parcela vacía · 1: azada"
+			return "Parcela vacía · 1: azada · E: labrar"
 		Farm.PlotState.TILLED:
-			return "Tierra labrada · 3: semillas"
+			return "Tierra labrada · 3: semillas · E: plantar"
 		_:
 			var c := GameState.content.crop(p.crop_id)
 			var it := GameState.content.item(c.harvest_id)
 			if farm.is_ready(index):
-				return "F: cosechar %s" % it.display_name
-			var w := "regada" if p.watered else "sin regar · 2: regadera"
+				return "E: cosechar %s" % it.display_name
+			var w := "regada" if p.watered else "sin regar · 2: regadera · E: regar"
 			return "%s (%d/%d días) · %s" % [it.display_name, p.days_grown, c.days_to_grow, w]
 
 
-func interact(_character) -> void:
+## Tecla E: cosecha si está listo; si no, usa la herramienta elegida.
+func interact(character) -> void:
 	if not GameState.farm.is_ready(index):
+		use_tool(character.tool if character else "hoe", character)
 		return
 	if GameState.farm.harvest(index, GameState.backpack) == "":
 		_warn("Mochila llena")

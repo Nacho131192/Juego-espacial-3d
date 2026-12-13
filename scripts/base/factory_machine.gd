@@ -6,7 +6,7 @@ extends "res://scripts/base/interactable.gd"
 
 func _ready() -> void:
 	add_to_group("factory_machine")
-	prompt = "F: usar la fábrica"
+	prompt = "E: usar la fábrica"
 
 
 func _process(_delta: float) -> void:
@@ -22,9 +22,9 @@ func _process(_delta: float) -> void:
 func get_prompt() -> String:
 	var f := GameState.factory
 	if f.output_ready:
-		return "F: fábrica (¡producto listo!)"
+		return "E: fábrica (¡producto listo!)"
 	if f.is_busy():
-		return "F: fábrica (trabajando: %d min)" % ceili(f.minutes_left)
+		return "E: fábrica (trabajando: %d min)" % ceili(f.minutes_left)
 	return prompt
 
 

@@ -20,4 +20,4 @@ func _ready() -> void:
 
 
 func prompt() -> String:
-	return "F: aterrizar en tu base" if destination == "base" else "F: atracar en %s" % label
+	return "E: aterrizar en tu base" if destination == "base" else "E: atracar en %s" % label

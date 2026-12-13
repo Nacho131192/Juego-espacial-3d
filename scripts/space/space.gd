@@ -89,9 +89,15 @@ func _physics_process(_delta: float) -> void:
 
 	if not player.alive or SceneManager.busy or _sleeping:
 		return
-	if Input.is_action_just_pressed("interactuar") and _current_zone != null:
+	if Input.is_action_just_pressed("interactuar"):
+		do_action()
+
+
+## Tecla E: atracar o aterrizar si hay dónde; si no, dormir si está elegido.
+func do_action() -> void:
+	if _current_zone != null:
 		_dock(_current_zone)
-	elif Input.is_action_just_pressed("dormir"):
+	elif player.slot == player.SLEEP_SLOT:
 		_try_sleep()
 
 
@@ -111,6 +117,7 @@ func _try_sleep() -> void:
 		hud.show_warning("Hay enemigos cerca: no puedes dormir")
 		return
 	_sleeping = true
+	player.select_last_laser()
 	_stop_ship()
 	player.controls_enabled = false
 	GameState.sleep()

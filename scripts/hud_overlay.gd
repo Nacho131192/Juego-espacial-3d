@@ -63,7 +63,7 @@ func _marker(cam: Camera3D, from: Vector3, pos: Vector3, color: Color, text: Str
 		dir = Vector2.DOWN
 	dir = dir.normalized()
 	var center := size / 2.0
-	var edge := center + Vector2(dir.x * size.x * 0.45, dir.y * size.y * 0.42)
+	var edge := center + Vector2(dir.x * size.x * 0.45, dir.y * size.y * 0.37)
 	var tip := dir * 16.0
 	var side := Vector2(-dir.y, dir.x) * 9.0
 	draw_colored_polygon(PackedVector2Array([edge + tip, edge + side, edge - side]), color)

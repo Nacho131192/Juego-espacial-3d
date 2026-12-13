@@ -9,6 +9,8 @@ const ExplosionScript := preload("res://scripts/explosion.gd")
 
 const COMBAT_COLOR := Color(0.35, 1.0, 1.0)
 const MINING_COLOR := Color(1.0, 0.55, 0.15)
+const SLOT_COUNT := 3
+const SLEEP_SLOT := 2
 
 @export_group("Velocidad")
 @export var cruise_speed := 30.0
@@ -40,6 +42,8 @@ var speed := 0.0
 var throttle := 0.0
 ## "combat" o "mining".
 var laser_mode := "combat"
+## Casilla elegida en la barra: 0 láser de combate, 1 láser minero, 2 dormir.
+var slot := 0
 ## Si es false, la nave no responde a los controles (por ejemplo, durante un fundido).
 var controls_enabled := true
 
@@ -74,14 +78,35 @@ func snap_camera() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if alive and controls_enabled:
+		for i in SLOT_COUNT:
+			if event.is_action_pressed("herramienta_%d" % (i + 1)):
+				select_slot(i)
+				return
+		if event.is_action_pressed("barra_anterior"):
+			select_slot(slot - 1)
+			return
+		if event.is_action_pressed("barra_siguiente"):
+			select_slot(slot + 1)
+			return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_mouse += (event as InputEventMouseMotion).relative
 	elif event is InputEventMouseButton and event.is_pressed() and alive:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	elif event.is_action_pressed("modo_laser") and alive:
-		laser_mode = "mining" if laser_mode == "combat" else "combat"
+
+
+## Con "Dormir" elegido se sigue disparando el último láser.
+func select_slot(i: int) -> void:
+	slot = wrapi(i, 0, SLOT_COUNT)
+	if slot != SLEEP_SLOT:
+		laser_mode = "mining" if slot == 1 else "combat"
+
+
+## Vuelve a la casilla del láser que se estaba usando.
+func select_last_laser() -> void:
+	select_slot(1 if laser_mode == "mining" else 0)
 
 
 func _physics_process(delta: float) -> void:

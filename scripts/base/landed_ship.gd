@@ -6,7 +6,7 @@ const PlayerScene := preload("res://scenes/player.tscn")
 
 func _ready() -> void:
 	add_to_group("landed_ship")
-	prompt = "F: despegar   ·   TAB: bodega de la nave"
+	prompt = "E: entrar en la nave y despegar   ·   TAB: bodega de la nave"
 	# Reutiliza el modelo de la nave del jugador.
 	var p := PlayerScene.instantiate()
 	var model := p.get_node("Model")

@@ -10,7 +10,7 @@ func get_prompt() -> String:
 	if GameState.flags.get("base_repaired", false):
 		return "Base reparada"
 	var have := GameState.backpack.count("placa_metal") + GameState.storage.count("placa_metal")
-	return "F: reparar la base (%d / %d placas de metal)" % [have, GameState.REPAIR_PLATES]
+	return "E: reparar la base (%d / %d placas de metal)" % [have, GameState.REPAIR_PLATES]
 
 
 func interact(_character) -> void:

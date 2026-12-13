@@ -18,31 +18,33 @@ se guarda al dormir.
 
 Pulsa **H** (o F1) en cualquier momento para ver en pantalla las teclas del sitio donde estás.
 
-**En la nave**
+La **E** es la tecla de acción. Abajo en el centro hay una barra: eliges qué hacer con
+**1 / 2 / 3** o con la rueda del ratón.
+
+**En la nave** · barra: `1 Láser combate` · `2 Láser minero` · `3 Dormir`
 
 | Tecla | Acción |
 |---|---|
-| W / S | Subir / bajar el morro |
-| A / D o ← / → | Girar |
-| ↑ / ↓ | Acelerar / frenar |
-| Q / E | Alabeo |
-| Espacio o clic | Disparar |
-| R | Cambiar entre láser de combate y láser minero |
+| W / S | Acelerar / frenar |
+| A / D | Inclinar la nave a izquierda / derecha |
+| ↑ / ↓ | Subir / bajar el morro |
+| ← / → | Girar |
 | Shift | Turbo |
-| F | Aterrizar en la base / atracar en la estación |
-| B | Dormir en la nave (sin enemigos cerca) |
+| Espacio o clic | Disparar con el láser elegido |
+| E | Aterrizar en la base / atracar en la estación. Con "Dormir" elegido, dormir (sin enemigos cerca) |
 | Clic | Controlar con el ratón (Esc lo suelta) |
 
-**A pie, en la base**
+**A pie, en la base** · barra: `1 Azada` · `2 Regadera` · `3 Semillas`
 
 | Tecla | Acción |
 |---|---|
 | WASD | Moverse (Shift para correr) |
-| F | Usar (cama, nave, almacén, fábrica, consola, cosechar) |
-| 1 / 2 / 3 | Azada / regadera / semillas (pulsa 3 otra vez para cambiar de semilla) |
-| Clic izquierdo | Usar la herramienta sobre la parcela |
+| Espacio | Saltar |
+| E | Entrar en la nave, dormir, almacén, fábrica, consola; usar la herramienta o cosechar |
+| 1 / 2 / 3 o rueda | Elegir en la barra (3 otra vez cambia de semilla) |
+| Clic izquierdo | También usa la herramienta sobre la parcela |
 | TAB | Pasar objetos entre la mochila y la bodega de la nave |
-| Q / E o clic derecho + ratón | Girar la cámara |
+| Botón derecho + arrastrar | Mover la cámara (también Z / C) |
 
 ## Plan de desarrollo
 

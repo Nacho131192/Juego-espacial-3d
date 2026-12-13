@@ -131,7 +131,7 @@
 | laser_minero_mk2 | Láser minero Mk2 | 1200 | mining_power | 2 |
 | escudo_reforzado | Casco reforzado | 1800 | max_hull | 150 |
 
-- [ ] **Paso 1: Escribir el ejecutor y el test que falla**
+- [x] **Paso 1: Escribir el ejecutor y el test que falla**
   - `test_runner.gd` (`extends SceneTree`). Ejecuta los tests en la **primera llamada a `_process`**, no en `_initialize`, para que los autoloads ya existan. Cada método de test se llama con `await` (los tests de escenas esperan frames):
     1. Lista `res://tests/unit/` con `ResourceLoader.list_directory`.
     2. Para cada `test_*.gd`, lo instancia y llama a cada método que empiece por `test_` (de `get_method_list()`).
@@ -168,12 +168,12 @@ func test_crop_for_seed():
 	assert_eq(_db().crop_for_seed("hierro"), null)
 ```
 
-- [ ] **Paso 2: Ejecutar los tests y comprobar que fallan.** Importar y lanzar el comando de tests. Esperado: error de carga o `FAIL` (no existe `ContentDB`).
-- [ ] **Paso 3: Implementar las cuatro clases de datos, `ContentDB` y los 20 `.tres`.**
+- [x] **Paso 2: Ejecutar los tests y comprobar que fallan.** Importar y lanzar el comando de tests. Esperado: error de carga o `FAIL` (no existe `ContentDB`).
+- [x] **Paso 3: Implementar las cuatro clases de datos, `ContentDB` y los 20 `.tres`.**
   - `load_all` recorre las cuatro subcarpetas con `ResourceLoader.list_directory`, que funciona también en juegos exportados, y filtra por `.tres`.
   - Cada `.tres` usa `[gd_resource type="Resource" script_class="ItemData" format=3]` con su `ext_resource` al script.
-- [ ] **Paso 4: Importar y ejecutar los tests.** Esperado: `ALL PASSED`.
-- [ ] **Paso 5:** sin commit (lo decide el autor).
+- [x] **Paso 4: Importar y ejecutar los tests.** Esperado: `ALL PASSED`.
+- [x] **Paso 5:** sin commit (lo decide el autor).
 
 ### Task 2: Inventario
 
@@ -189,7 +189,7 @@ func test_crop_for_seed():
   - `func to_dict() -> Dictionary` y `func load_dict(d: Dictionary) -> void`, que tolera claves ausentes.
   - `signal changed`
 
-- [ ] **Paso 1: Escribir los tests que fallan**
+- [x] **Paso 1: Escribir los tests que fallan**
 
 ```gdscript
 extends "res://tests/test_case.gd"
@@ -226,10 +226,10 @@ func test_roundtrip_and_tolerant_load():
 	assert_eq(copy.total(), 0)
 ```
 
-- [ ] **Paso 2: Ejecutar y comprobar que fallan.**
-- [ ] **Paso 3: Implementar `Inventory`.** Emite `changed` en cada modificación. JSON convierte los int en float, así que `load_dict` los convierte de vuelta con `int()`.
-- [ ] **Paso 4: Ejecutar y comprobar que pasan.**
-- [ ] **Paso 5:** sin commit.
+- [x] **Paso 2: Ejecutar y comprobar que fallan.**
+- [x] **Paso 3: Implementar `Inventory`.** Emite `changed` en cada modificación. JSON convierte los int en float, así que `load_dict` los convierte de vuelta con `int()`.
+- [x] **Paso 4: Ejecutar y comprobar que pasan.**
+- [x] **Paso 5:** sin commit.
 
 ### Task 3: Reloj del día
 
@@ -247,7 +247,7 @@ func test_roundtrip_and_tolerant_load():
   - `func daylight() -> float`: 0 = noche, 1 = mediodía, para la luz de la base.
   - `to_dict()` y `load_dict(d)`.
 
-- [ ] **Paso 1: Escribir los tests que fallan**
+- [x] **Paso 1: Escribir los tests que fallan**
 
 ```gdscript
 extends "res://tests/test_case.gd"
@@ -274,10 +274,10 @@ func test_next_day_and_morning_gap():
 	assert_eq(c.time_string(), "06:00")
 ```
 
-- [ ] **Paso 2: Ejecutar y comprobar que fallan.**
-- [ ] **Paso 3: Implementar `GameClock`.**
-- [ ] **Paso 4: Ejecutar y comprobar que pasan.**
-- [ ] **Paso 5:** sin commit.
+- [x] **Paso 2: Ejecutar y comprobar que fallan.**
+- [x] **Paso 3: Implementar `GameClock`.**
+- [x] **Paso 4: Ejecutar y comprobar que pasan.**
+- [x] **Paso 5:** sin commit.
 
 ### Task 4: Huerto
 
@@ -300,7 +300,7 @@ func test_next_day_and_morning_gap():
   - `func advance_day() -> void`: las regadas suman 1 día y se pone `watered = false` en todas.
   - `func unlock_all() -> void`, `to_dict()` y `load_dict(d)`.
 
-- [ ] **Paso 1: Escribir los tests que fallan**
+- [x] **Paso 1: Escribir los tests que fallan**
 
 ```gdscript
 extends "res://tests/test_case.gd"
@@ -346,10 +346,10 @@ func test_regrowing_crop():
 	assert_true(f.is_ready(0))
 ```
 
-- [ ] **Paso 2: Ejecutar y comprobar que fallan.**
-- [ ] **Paso 3: Implementar `Farm`.**
-- [ ] **Paso 4: Ejecutar y comprobar que pasan.**
-- [ ] **Paso 5:** sin commit.
+- [x] **Paso 2: Ejecutar y comprobar que fallan.**
+- [x] **Paso 3: Implementar `Farm`.**
+- [x] **Paso 4: Ejecutar y comprobar que pasan.**
+- [x] **Paso 5:** sin commit.
 
 ### Task 5: Fábrica
 
@@ -365,7 +365,7 @@ func test_regrowing_crop():
   - `func collect(into: Inventory) -> bool`: falla sin cambios si no cabe.
   - `to_dict()` y `load_dict(d)`.
 
-- [ ] **Paso 1: Escribir los tests que fallan**
+- [x] **Paso 1: Escribir los tests que fallan**
 
 ```gdscript
 extends "res://tests/test_case.gd"
@@ -398,10 +398,10 @@ func test_collect_needs_space():
 	assert_true(f.output_ready)
 ```
 
-- [ ] **Paso 2: Ejecutar y comprobar que fallan.**
-- [ ] **Paso 3: Implementar `Factory`.**
-- [ ] **Paso 4: Ejecutar y comprobar que pasan.**
-- [ ] **Paso 5:** sin commit.
+- [x] **Paso 2: Ejecutar y comprobar que fallan.**
+- [x] **Paso 3: Implementar `Factory`.**
+- [x] **Paso 4: Ejecutar y comprobar que pasan.**
+- [x] **Paso 5:** sin commit.
 
 ### Task 6: Mercado
 
@@ -417,7 +417,7 @@ func test_collect_needs_space():
   - `func advance_day(rng: RandomNumberGenerator) -> void`: nueva variación entre 0,9 y 1,1 para cada objeto y reinicia `sold_today`.
   - `to_dict()` y `load_dict(d)`.
 
-- [ ] **Paso 1: Escribir los tests que fallan**
+- [x] **Paso 1: Escribir los tests que fallan**
 
 ```gdscript
 extends "res://tests/test_case.gd"
@@ -453,10 +453,10 @@ func test_seeds_not_sellable():
 	assert_eq(_market().buy_price("semilla_brote"), 20)
 ```
 
-- [ ] **Paso 2: Ejecutar y comprobar que fallan.**
-- [ ] **Paso 3: Implementar `Market`.** Sin entrada en `variation` se usa 1,0.
-- [ ] **Paso 4: Ejecutar y comprobar que pasan.**
-- [ ] **Paso 5:** sin commit.
+- [x] **Paso 2: Ejecutar y comprobar que fallan.**
+- [x] **Paso 3: Implementar `Market`.** Sin entrada en `variation` se usa 1,0.
+- [x] **Paso 4: Ejecutar y comprobar que pasan.**
+- [x] **Paso 5:** sin commit.
 
 ### Task 7: GameState y SaveManager (reglas de la partida)
 
@@ -500,7 +500,7 @@ func test_seeds_not_sellable():
   - `func save_game(data: Dictionary) -> void`, `func has_save() -> bool`
   - `func load_game() -> Dictionary`: devuelve `{}` si no existe o el JSON está roto.
 
-- [ ] **Paso 1: Escribir los tests que fallan.** `test_game_state.gd` crea un `GameState` con `.new()`, llama a `_ready()` y asigna `save` con `path = "user://test_save.json"`. Tests:
+- [x] **Paso 1: Escribir los tests que fallan.** `test_game_state.gd` crea un `GameState` con `.new()`, llama a `_ready()` y asigna `save` con `path = "user://test_save.json"`. Tests:
   - `test_new_game_start_values`: créditos 500, `storage.count("semilla_brote") == 10`, `hold.capacity == 20` y `farm.unlocked == 6`.
   - `test_tick_past_end_passes_out_and_saves`: con 1000 créditos, `tick(900.0)`. Después, `credits == 950`, `clock.day == 2` y `save.has_save()`.
   - `test_pass_out_cap_and_zero`: con 20000 créditos pierde exactamente 500. Con 0 créditos queda en 0.
@@ -516,10 +516,10 @@ func test_seeds_not_sellable():
   - `test_corrupt_json`: escribir `"{roto"` en la ruta de prueba y comprobar `load_game() == {}`.
   - `test_partial_dict_loads_defaults`: `load_dict({"credits": 77})` deja créditos 77 y `hold.capacity == 20`.
   - Cada test borra la ruta de prueba al terminar.
-- [ ] **Paso 2: Ejecutar y comprobar que fallan.**
-- [ ] **Paso 3: Implementar `SaveManager` y `GameState`, y registrar los autoloads en `project.godot`.** `Vector3` se guarda como `[x, y, z]`.
-- [ ] **Paso 4: Ejecutar y comprobar que pasan.**
-- [ ] **Paso 5:** sin commit.
+- [x] **Paso 2: Ejecutar y comprobar que fallan.**
+- [x] **Paso 3: Implementar `SaveManager` y `GameState`, y registrar los autoloads en `project.godot`.** `Vector3` se guarda como `[x, y, z]`.
+- [x] **Paso 4: Ejecutar y comprobar que pasan.**
+- [x] **Paso 5:** sin commit.
 
 ### Task 8: SceneManager, controles y menú principal
 
@@ -549,9 +549,9 @@ func test_seeds_not_sellable():
   - Botón "Continuar": desactivado si `SaveManager.load_game()` devuelve `{}`. Llama a `GameState.load_dict(...)`, pone `running = true` y llama a `go_to_saved_location()`.
   - Botón "Salir".
 
-- [ ] **Paso 1: Implementar SceneManager, acciones y menú.** Hasta la Tarea 9, `SPACE` apunta a `scenes/main.tscn` y la base aún no existe: "Nueva partida" sirve solo para la prueba de humo.
-- [ ] **Paso 2: Verificar.** Lanzar los tests (siguen en `ALL PASSED`) y la prueba de humo (sin `ERROR`). Comprobar a mano en el editor que el menú aparece al pulsar F5.
-- [ ] **Paso 3:** sin commit.
+- [x] **Paso 1: Implementar SceneManager, acciones y menú.** Hasta la Tarea 9, `SPACE` apunta a `scenes/main.tscn` y la base aún no existe: "Nueva partida" sirve solo para la prueba de humo.
+- [x] **Paso 2: Verificar.** Lanzar los tests (siguen en `ALL PASSED`) y la prueba de humo (sin `ERROR`). Comprobar a mano en el editor que el menú aparece al pulsar F5.
+- [x] **Paso 3:** sin commit.
 
 ### Task 9: El sistema solar (escena de espacio)
 
@@ -588,14 +588,14 @@ func test_seeds_not_sellable():
   - Con `interactuar` dentro de una DockZone: `location` = `"base"` o `"space"`, y `go_to(BASE)` o `go_to(STATION)`.
 - **Desmayo en el espacio:** `space.gd` escucha `GameState.passed_out` y muestra `flash_message("Te has quedado dormido de agotamiento…")`. Antes del `sleep()` interno, `GameState.pass_out` guarda `ship_position` mediante una función `capture_location()` que la escena activa registra en `GameState.location_provider: Callable`.
 
-- [ ] **Paso 1: Escribir el test que falla.** `tests/unit/test_space_scene.gd`:
+- [x] **Paso 1: Escribir el test que falla.** `tests/unit/test_space_scene.gd`:
   - Instancia `space.tscn` en `Engine.get_main_loop().root`, espera 2 frames de física y comprueba que existen 2 DockZones, 4 enemigos en el grupo `enemies` y 160 en `asteroids`.
   - Luego libera la escena.
   - Comprueba `spawn_point()` con `GameState.location = "space"` y `ship_position = Vector3(10, 0, 0)`.
-- [ ] **Paso 2: Ejecutar y comprobar que falla.**
-- [ ] **Paso 3: Implementar la escena, el HUD, las DockZones y los cambios en enemigo y jugador, y borrar `main.tscn` y `main.gd`.**
-- [ ] **Paso 4: Verificar.** Tests en `ALL PASSED` y prueba de humo limpia. A mano: volar a la estación en menos de 2 minutos a velocidad de crucero, ver el aviso de atraque y que los piratas solo atacan dentro de su zona.
-- [ ] **Paso 5:** sin commit.
+- [x] **Paso 2: Ejecutar y comprobar que falla.**
+- [x] **Paso 3: Implementar la escena, el HUD, las DockZones y los cambios en enemigo y jugador, y borrar `main.tscn` y `main.gd`.**
+- [x] **Paso 4: Verificar.** Tests en `ALL PASSED` y prueba de humo limpia. A mano: volar a la estación en menos de 2 minutos a velocidad de crucero, ver el aviso de atraque y que los piratas solo atacan dentro de su zona.
+- [x] **Paso 5:** sin commit.
 
 ### Task 10: Minería
 
@@ -617,14 +617,14 @@ func test_seeds_not_sellable():
   - Desaparece a los 120 s.
 - `player.gd`: `modo_laser` alterna entre combate (cian, daño 1, máscara 2|4) y minero (naranja, cadencia 0,25 s, daño 1 solo contra asteroides, máscara 4).
 
-- [ ] **Paso 1: Escribir los tests que fallan.** En `tests/unit/test_mining.gd`, `test_roll_drops_counts`:
+- [x] **Paso 1: Escribir los tests que fallan.** En `tests/unit/test_mining.gd`, `test_roll_drops_counts`:
   - `roll_drops(4.2, false, rng)` da `{hierro: 5, cristal: 0}`.
   - Con `has_crystal` y semilla fija, la suma sigue siendo 5.
   - En 1000 tiradas de radio 10 con cristal, la proporción de cristal está entre 0,25 y 0,35.
-- [ ] **Paso 2: Ejecutar y comprobar que fallan.**
-- [ ] **Paso 3: Implementar.**
-- [ ] **Paso 4: Verificar.** Tests y prueba de humo. A mano: minar un asteroide, ver los fragmentos ir a la bodega, llenar la bodega y ver el aviso con los fragmentos aún flotando.
-- [ ] **Paso 5:** sin commit.
+- [x] **Paso 2: Ejecutar y comprobar que fallan.**
+- [x] **Paso 3: Implementar.**
+- [x] **Paso 4: Verificar.** Tests y prueba de humo. A mano: minar un asteroide, ver los fragmentos ir a la bodega, llenar la bodega y ver el aviso con los fragmentos aún flotando.
+- [x] **Paso 5:** sin commit.
 
 ### Task 11: Estación comercial
 
@@ -640,9 +640,9 @@ func test_seeds_not_sellable():
 - Botón "Desatracar": `GameState.location = "space"`, `ship_position` = punto de salida de la estación y `go_to(SPACE)`.
 - Si llega `passed_out` estando aquí: `flash_message` y te quedas en la estación (ya es otro día).
 
-- [ ] **Paso 1: Implementar.**
-- [ ] **Paso 2: Verificar.** Tests y prueba de humo. A mano: vender 10 de hierro y ver que el precio baja unidad a unidad; comprar semillas; comprar la bodega ampliada y ver 40 en el HUD al desatracar.
-- [ ] **Paso 3:** sin commit.
+- [x] **Paso 1: Implementar.**
+- [x] **Paso 2: Verificar.** Tests y prueba de humo. A mano: vender 10 de hierro y ver que el precio baja unidad a unidad; comprar semillas; comprar la bodega ampliada y ver 40 en el HUD al desatracar.
+- [x] **Paso 3:** sin commit.
 
 ### Task 12: La base caminable
 
@@ -678,11 +678,11 @@ func test_seeds_not_sellable():
 - HUD de la base: `Día N · HH:MM`, créditos, herramienta activa, semilla elegida con su cantidad y aviso de interacción.
 - `base.gd`: al entrar, `GameState.location = "base"`. Escucha `passed_out` y muestra `flash_message`.
 
-- [ ] **Paso 1: Escribir el test que falla.** `tests/unit/test_base_scene.gd` instancia `base.tscn` y comprueba que hay 18 nodos en el grupo `plots`, y uno en cada grupo `bed`, `landed_ship`, `storage_chest`, `factory_machine` y `repair_console`. Simula `plot.use_tool("hoe", null)` sobre la parcela 0 y comprueba `GameState.farm.plots[0].state == TILLED`.
-- [ ] **Paso 2: Ejecutar y comprobar que falla.**
-- [ ] **Paso 3: Implementar.**
-- [ ] **Paso 4: Verificar.** Tests y prueba de humo. A mano: caminar, labrar, plantar, regar, dormir y ver que la planta crece. Comprobar que la luz cambia con la hora y que despegar lleva al espacio junto a la base.
-- [ ] **Paso 5:** sin commit.
+- [x] **Paso 1: Escribir el test que falla.** `tests/unit/test_base_scene.gd` instancia `base.tscn` y comprueba que hay 18 nodos en el grupo `plots`, y uno en cada grupo `bed`, `landed_ship`, `storage_chest`, `factory_machine` y `repair_console`. Simula `plot.use_tool("hoe", null)` sobre la parcela 0 y comprueba `GameState.farm.plots[0].state == TILLED`.
+- [x] **Paso 2: Ejecutar y comprobar que falla.**
+- [x] **Paso 3: Implementar.**
+- [x] **Paso 4: Verificar.** Tests y prueba de humo. A mano: caminar, labrar, plantar, regar, dormir y ver que la planta crece. Comprobar que la luz cambia con la hora y que despegar lleva al espacio junto a la base.
+- [x] **Paso 5:** sin commit.
 
 ### Task 13: Interfaces de la base e Hito 1 de la historia
 
@@ -708,11 +708,11 @@ func test_seeds_not_sellable():
   - En la primera entrada a la base con `flags.intro_seen == false`, se muestra la carta del familiar. Texto inventado, de unos 80–120 palabras: te deja la base, la nave vieja, pide repararla con placas de metal del hierro del cinturón y menciona "unas ruinas que nadie más debe encontrar". Después, `intro_seen = true`.
   - RepairConsole muestra "Reparar base: 10 placas de metal (tienes N)". Si `repair_base()` tiene éxito, los escombros desaparecen de las parcelas bloqueadas y aparece un mensaje de logro.
 
-- [ ] **Paso 1: Escribir el test que falla:** `test_take_from_base_mixed`.
-- [ ] **Paso 2: Ejecutar y comprobar que falla.**
-- [ ] **Paso 3: Implementar `take_from_base`, las tres interfaces, la carta y la consola.**
-- [ ] **Paso 4: Verificar.** Tests y prueba de humo. A mano: carta al empezar, pasar hierro de la bodega a la mochila, fabricar placas, recoger, reparar con 10 placas y ver las 18 parcelas.
-- [ ] **Paso 5:** sin commit.
+- [x] **Paso 1: Escribir el test que falla:** `test_take_from_base_mixed`.
+- [x] **Paso 2: Ejecutar y comprobar que falla.**
+- [x] **Paso 3: Implementar `take_from_base`, las tres interfaces, la carta y la consola.**
+- [x] **Paso 4: Verificar.** Tests y prueba de humo. A mano: carta al empezar, pasar hierro de la bodega a la mochila, fabricar placas, recoger, reparar con 10 placas y ver las 18 parcelas.
+- [x] **Paso 5:** sin commit.
 
 ### Task 14: Recorrido completo y limpieza
 
@@ -722,7 +722,7 @@ func test_seeds_not_sellable():
 
 **Interfaces:** consume todo lo anterior.
 
-- [ ] **Paso 1: Escribir el test del bucle completo**, con lógica pura sobre `GameState.new()` y el guardado en una ruta de prueba. `test_three_day_loop`:
+- [x] **Paso 1: Escribir el test del bucle completo**, con lógica pura sobre `GameState.new()` y el guardado en una ruta de prueba. `test_three_day_loop`:
   1. `new_game("Test")`.
   2. Mover 6 semillas de brote del almacén a la mochila. Labrar, plantar y regar 6 parcelas.
   3. Añadir 9 de hierro a la bodega (simula la minería), pasarlos al almacén y llamar a `factory.start("placas", ...)` mediante `take_from_base`.
@@ -730,9 +730,9 @@ func test_seeds_not_sellable():
   5. Cosechar 6 brotes, venderlos con `sell` y comprobar que los créditos suben.
   6. Guardar con `sleep()`, crear un `GameState` nuevo y llamar a `load_dict(save.load_game())`.
   7. Comprobar día 4, mismos créditos y el contenido del almacén.
-- [ ] **Paso 2: Ejecutar.** Esperado: `ALL PASSED`. Si algo falla, el error está en la tarea dueña de esa parte: corregir allí.
-- [ ] **Paso 3: Actualizar el README** con los controles a pie, los nuevos de la nave (R, F, B, Tab) y una línea sobre el bucle.
-- [ ] **Paso 4: Verificación final**, con el criterio de terminado del diseño (sección 9):
+- [x] **Paso 2: Ejecutar.** Esperado: `ALL PASSED`. Si algo falla, el error está en la tarea dueña de esa parte: corregir allí.
+- [x] **Paso 3: Actualizar el README** con los controles a pie, los nuevos de la nave (R, F, B, Tab) y una línea sobre el bucle.
+- [x] **Paso 4: Verificación final**, con el criterio de terminado del diseño (sección 9):
   - Tests en `ALL PASSED` y prueba de humo limpia.
   - Comprobación a mano por parte del autor: nueva partida, jugar tres días completando minar → fabricar → cultivar → vender, dormir, salir y "Continuar" exactamente donde se dejó.
-- [ ] **Paso 5:** sin commit. Preguntar al autor si quiere subirlo.
+- [x] **Paso 5:** sin commit. Preguntar al autor si quiere subirlo.

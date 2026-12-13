@@ -1,5 +1,5 @@
 extends Node3D
-## Base de todo lo que se usa en la base con F o con una herramienta.
+## Base de todo lo que se usa en la base con E o con una herramienta.
 
 @export var prompt := ""
 
@@ -12,7 +12,7 @@ func get_prompt() -> String:
 	return prompt
 
 
-## Tecla F.
+## Tecla E.
 func interact(_character) -> void:
 	pass
 

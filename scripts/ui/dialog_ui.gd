@@ -1,6 +1,6 @@
 extends "res://scripts/ui/modal_panel.gd"
 ## Ventana de texto (cartas, mensajes de la historia).
-## El texto largo se desplaza con la rueda del ratón; se cierra con el botón, F, Esc o Enter.
+## El texto largo se desplaza con la rueda del ratón; se cierra con el botón, E, Esc o Enter.
 
 var close_button: Button
 

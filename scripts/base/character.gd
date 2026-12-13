@@ -6,6 +6,8 @@ signal prompt_changed(text: String)
 const WALK_SPEED := 5.0
 const RUN_SPEED := 8.0
 const GRAVITY := 9.8
+const JUMP_SPEED := 4.5
+const TOOLS := ["hoe", "water", "seed"]
 const REACH := 2.6
 const MOUSE_SENS := 0.005
 const TOOL_NAMES := {"hoe": "Azada", "water": "Regadera", "seed": "Semillas"}
@@ -16,6 +18,8 @@ var tool := "hoe"
 var selected_seed := ""
 
 var _target = null
+## True mientras se mantiene el botón derecho para arrastrar la cámara.
+var _dragging := false
 var _last_prompt := ""
 
 @onready var pivot: Node3D = $CameraPivot
@@ -30,23 +34,34 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Soltar el botón derecho se atiende siempre, aunque haya una ventana abierta.
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and not event.is_pressed():
+		_end_drag()
+		return
 	if not controls_enabled:
 		return
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if event.is_action_pressed("barra_anterior"):
+		_step_tool(-1)
+	elif event.is_action_pressed("barra_siguiente"):
+		_step_tool(1)
+	elif event is InputEventMouseMotion and _dragging:
 		var rel := (event as InputEventMouseMotion).relative
 		pivot.rotation.y -= rel.x * MOUSE_SENS
 		spring.rotation.x = clampf(spring.rotation.x - rel.y * MOUSE_SENS, -1.2, 0.2)
 	elif event is InputEventMouseButton and event.is_pressed():
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_RIGHT:
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
+			_dragging = true
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		elif mb.button_index == MOUSE_BUTTON_LEFT:
 			_use_tool()
 	elif event.is_action_pressed("cerrar"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event.is_action_pressed("interactuar"):
 		if _target:
+			_update_seed()
 			_target.interact(self)
+			_update_seed()
 	elif event.is_action_pressed("herramienta_1"):
 		tool = "hoe"
 	elif event.is_action_pressed("herramienta_2"):
@@ -55,16 +70,28 @@ func _unhandled_input(event: InputEvent) -> void:
 		if tool == "seed":
 			_cycle_seed()
 		tool = "seed"
+		_update_seed()
+
+
+func _end_drag() -> void:
+	if _dragging:
+		_dragging = false
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func _physics_process(delta: float) -> void:
+	# Por si el botón se soltó mientras el juego estaba en pausa o fuera de la ventana.
+	if _dragging and not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+		_end_drag()
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
+	elif controls_enabled and Input.is_action_just_pressed("saltar"):
+		velocity.y = JUMP_SPEED
 	var input := Vector2.ZERO
 	if controls_enabled:
 		input = Input.get_vector("mover_izquierda", "mover_derecha", "mover_adelante", "mover_atras")
-		# Q/E giran la cámara sin ratón.
-		pivot.rotation.y += Input.get_axis("alabeo_derecha", "alabeo_izquierda") * 2.0 * delta
+		# Z/C giran la cámara sin ratón.
+		pivot.rotation.y += Input.get_axis("camara_derecha", "camara_izquierda") * 2.0 * delta
 	var dir := (pivot.global_basis * Vector3(input.x, 0, input.y))
 	dir.y = 0.0
 	dir = dir.normalized() * input.length()
@@ -109,14 +136,23 @@ func _find_target() -> void:
 		prompt_changed.emit(text)
 
 
-func tool_label() -> String:
-	var t: String = TOOL_NAMES[tool]
+func selected_slot() -> int:
+	return TOOLS.find(tool)
+
+
+## Textos de las casillas de la barra de acciones.
+func slot_labels() -> Array:
+	var seeds := "Semillas: ninguna"
+	if selected_seed != "" and GameState.backpack.count(selected_seed) > 0:
+		var seed_name: String = GameState.content.item(selected_seed).display_name.trim_prefix("Semilla de ")
+		seeds = "Semillas: %s ×%d" % [seed_name, GameState.backpack.count(selected_seed)]
+	return [TOOL_NAMES["hoe"], TOOL_NAMES["water"], seeds]
+
+
+func _step_tool(step: int) -> void:
+	tool = TOOLS[wrapi(selected_slot() + step, 0, TOOLS.size())]
 	if tool == "seed":
-		if selected_seed == "":
-			t += ": ninguna"
-		else:
-			t += ": %s ×%d" % [GameState.content.item(selected_seed).display_name, GameState.backpack.count(selected_seed)]
-	return t
+		_update_seed()
 
 
 func _seed_ids() -> Array:

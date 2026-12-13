@@ -4,7 +4,7 @@ extends "res://scripts/base/interactable.gd"
 
 func _ready() -> void:
 	add_to_group("storage_chest")
-	prompt = "F: abrir el almacén"
+	prompt = "E: abrir el almacén"
 
 
 func interact(_character) -> void:
