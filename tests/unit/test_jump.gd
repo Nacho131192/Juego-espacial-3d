@@ -6,6 +6,7 @@ const EnemyScene := preload("res://scenes/enemy.tscn")
 func _open_brasa() -> Node:
 	var tree := Engine.get_main_loop() as SceneTree
 	GameState.new_game("Test")
+	GameState.hold.clear()
 	GameState.running = false
 	GameState.flags["help_seen_space"] = true
 	GameState.arrival = ""
@@ -38,6 +39,7 @@ func test_jump_blocked_cases():
 func test_jump_to_changes_scene():
 	var tree := Engine.get_main_loop() as SceneTree
 	GameState.new_game("Test")
+	GameState.hold.clear()
 	GameState.running = false
 	GameState.flags["help_seen_space"] = true
 	GameState.hold.add("celula_energia", 2)
@@ -53,6 +55,7 @@ func test_jump_to_changes_scene():
 func test_tow_moves_to_station_scene():
 	var tree := Engine.get_main_loop() as SceneTree
 	GameState.new_game("Test")
+	GameState.hold.clear()
 	GameState.running = false
 	GameState.flags["help_seen_space"] = true
 	GameState.system_id = "relicario"
@@ -70,6 +73,7 @@ func test_tow_moves_to_station_scene():
 func test_recharge_near_star():
 	var tree := Engine.get_main_loop() as SceneTree
 	GameState.new_game("Test")
+	GameState.hold.clear()
 	GameState.running = false
 	GameState.flags["help_seen_space"] = true
 	GameState.system_id = "cuna_verde"
@@ -124,6 +128,7 @@ func test_tow_refused_with_enemies_near():
 func test_curtain_cleared_after_jump():
 	var tree := Engine.get_main_loop() as SceneTree
 	GameState.new_game("Test")
+	GameState.hold.clear()
 	GameState.running = false
 	GameState.flags["help_seen_space"] = true
 	GameState.hold.add("celula_energia", 2)
@@ -164,5 +169,6 @@ func test_pass_out_mid_jump_saves_arrival_not_old_position():
 
 func test_normal_save_has_no_arrival():
 	GameState.new_game("Test")
+	GameState.hold.clear()
 	GameState.arrival = ""
 	assert_eq(GameState.to_dict().get("arrival", ""), "")

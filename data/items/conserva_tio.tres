@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_dhrwk"]
+
+[resource]
+script = ExtResource("1_dhrwk")
+id = "conserva_tio"
+display_name = "Conserva del tío"
+base_price = 220
+category = "producto"
+group = "exclusiva"
+exclusive_origin = "brasa"

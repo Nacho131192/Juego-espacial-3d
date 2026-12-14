@@ -11,6 +11,8 @@ display_name = "Cinturón de Brasa"
 center = Vector3(-900, 0, -900)
 size = Vector3(600, 150, 600)
 count = 120
+rare_id = "cobre"
+rare_chance = 0.25
 
 [sub_resource type="Resource" id="Resource_eif4w"]
 script = ExtResource("1_tjv8n")
@@ -19,7 +21,7 @@ kind = "zona_rocosa"
 center = Vector3(1500, 0, 1200)
 size = Vector3(700, 280, 700)
 count = 40
-crystal_chance = 1.0
+rare_chance = 1.0
 
 [sub_resource type="Resource" id="Resource_akyl8"]
 script = ExtResource("2_326vn")
@@ -43,6 +45,7 @@ display_name = "Estación Mercante Ojo de Ámbar"
 owner = "Gremio Mercante"
 position = Vector3(300, 40, -2000)
 sells_cells = true
+sells_items = Array[String](["semilla_brote", "semilla_calabaza", "semilla_helecho", "conserva_tio"])
 
 [resource]
 script = ExtResource("3_pmol7")

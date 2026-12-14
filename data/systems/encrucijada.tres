@@ -11,7 +11,7 @@ display_name = "Escombros del Vado"
 kind = "zona_rocosa"
 center = Vector3(-8000, 0, -1500)
 count = 50
-crystal_chance = 0.2
+rare_chance = 0.2
 
 [sub_resource type="Resource" id="Resource_bn1ye"]
 script = ExtResource("2_d4hjv")
@@ -45,6 +45,8 @@ display_name = "Mercado de la Encrucijada"
 owner = "Liga del Comercio Libre"
 position = Vector3(3000, 0, -5000)
 sells_cells = true
+sells_items = Array[String](["especias_liga"])
+sells_rumors = true
 
 [sub_resource type="Resource" id="Resource_rmybb"]
 script = ExtResource("4_lbiph")
@@ -52,6 +54,7 @@ id = "puerto_vado"
 display_name = "Puerto Vado"
 owner = "Liga del Comercio Libre"
 position = Vector3(-5800, 200, -2400)
+needs = Array[String](["lujo"])
 
 [resource]
 script = ExtResource("3_pfi7d")

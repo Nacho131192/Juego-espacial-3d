@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/recipe_data.gd" id="1_5jh4q"]
+
+[resource]
+script = ExtResource("1_5jh4q")
+id = "aleacion"
+display_name = "Aleación de titanio"
+inputs = {
+"hierro": 1,
+"titanio": 2
+}
+output_id = "aleacion_titanio"
+minutes = 120

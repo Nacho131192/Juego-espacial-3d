@@ -12,6 +12,10 @@ func _gs() -> Node:
 	sm.path = TEST_PATH
 	gs.save = sm
 	gs.new_game("Test")
+	gs.hold.clear()
+	# Una partida nueva puede empezar con alguna estación en escasez o excedente:
+	# las pruebas parten de un mercado sin estados para que las cifras sean fijas.
+	gs.market.stations = {}
 	return gs
 
 
@@ -382,13 +386,14 @@ func test_pirates_respawn_daily():
 
 func test_cell_price_and_buy():
 	var gs := _gs()
-	assert_eq(gs.cell_price(gs.content.station("ojo_de_ambar")), 390)
-	assert_eq(gs.cell_price(gs.content.station("bastion_ceniza")), 650)
+	assert_eq(gs.cell_price(gs.content.station("ojo_de_ambar")), 225)
+	assert_eq(gs.cell_price(gs.content.station("bastion_ceniza")), 375)
 	gs.station_id = "ojo_de_ambar"
 	gs.credits = 1000
 	assert_true(gs.buy_cells(2))
-	assert_eq(gs.credits, 220)
+	assert_eq(gs.credits, 550)
 	assert_eq(gs.cells(), 2)
+	gs.credits = 200
 	assert_false(gs.buy_cells(1), "no llega el dinero")
 	gs.station_id = "granero_cuna"
 	gs.credits = 1000
@@ -405,7 +410,7 @@ func test_galaxy_roundtrip():
 	gs.add_recharge(30.0)
 	gs.station_id = "granero_cuna"
 	var d: Dictionary = JSON.parse_string(JSON.stringify(gs.to_dict()))
-	assert_eq(int(d.version), 2)
+	assert_eq(int(d.version), 3)
 	var gs2 := _gs()
 	gs2.load_dict(d)
 	assert_eq(gs2.system_id, "cuna_verde")
@@ -427,4 +432,450 @@ func test_death_far_away_returns_home():
 	assert_eq(gs.system_id, "brasa")
 	assert_eq(gs.station_id, "")
 	assert_eq(gs.location, "base")
+	_cleanup(gs)
+
+
+# ---------------------------------------------------------------- Etapa 2, parte 2: mercados
+
+func test_selling_where_needed_pays_more():
+	var gs := _gs()
+	gs.market.variation_range = 0.0
+	gs.market.stations = {}
+	gs.hold.add("pan_estelar", 2)
+	gs.system_id = "yunque"
+	gs.station_id = "taller_yunque"
+	assert_eq(gs.sell("pan_estelar", 1, gs.hold), 154)
+	gs.system_id = "brasa"
+	gs.station_id = "ojo_de_ambar"
+	assert_eq(gs.sell("pan_estelar", 1, gs.hold), 110)
+	_cleanup(gs)
+
+
+func test_buying_goods_at_producer():
+	var gs := _gs()
+	gs.market.variation_range = 0.0
+	gs.market.stations = {}
+	gs.hold.clear()
+	gs.credits = 1000
+	gs.system_id = "cuna_verde"
+	gs.station_id = "granero_cuna"
+	assert_true(gs.buy("pan_estelar", 2, gs.hold))
+	assert_eq(gs.hold.count("pan_estelar"), 2)
+	assert_eq(gs.credits, 1000 - 89 - 89)
+	assert_false(gs.buy("hierro", 1, gs.hold), "Cuna no vende minerales")
+	assert_true(gs.buy("semilla_trigo", 3, gs.hold))
+	assert_eq(gs.credits, 1000 - 89 - 89 - 105)
+	gs.credits = 10
+	assert_false(gs.buy("pan_estelar", 1, gs.hold))
+	_cleanup(gs)
+
+
+func test_selling_without_station_uses_home_station():
+	var gs := _gs()
+	gs.market.variation_range = 0.0
+	gs.market.stations = {}
+	gs.hold.add("hierro", 1)
+	gs.station_id = ""
+	assert_eq(gs.sell("hierro", 1, gs.hold), 12)
+	_cleanup(gs)
+
+
+func test_engine_upgrade_needs_materials_and_extends_range():
+	var gs := _gs()
+	gs.hold.clear()
+	gs.credits = 3000
+	gs.system_id = "yunque"
+	gs.station_id = "taller_yunque"
+	assert_false(gs.buy_upgrade("motor_salto"), "faltan materiales")
+	assert_eq(gs.credits, 3000)
+	gs.hold.add("aleacion_titanio", 2)
+	gs.hold.add("circuitos", 2)
+	gs.hold.add("ambar_estelar", 1)
+	assert_true(gs.buy_upgrade("motor_salto"))
+	assert_eq(gs.credits, 500)
+	assert_eq(gs.hold.total(), 0)
+	assert_eq(gs.current_range(), 14.0)
+	var d: Dictionary = JSON.parse_string(JSON.stringify(gs.to_dict()))
+	var gs2 := _gs()
+	gs2.load_dict(d)
+	gs2.hold.clear()
+	assert_eq(gs2.current_range(), 14.0)
+	assert_true("motor_salto" in gs2.upgrades)
+	_cleanup(gs)
+	_cleanup(gs2)
+
+
+func test_upgrade_not_sold_at_wrong_station():
+	var gs := _gs()
+	gs.credits = 9000
+	gs.hold.clear()
+	gs.hold.add("aleacion_titanio", 2)
+	gs.hold.add("circuitos", 2)
+	gs.hold.add("ambar_estelar", 1)
+	gs.station_id = "ojo_de_ambar"
+	assert_false(gs.buy_upgrade("motor_salto"))
+	assert_eq(gs.upgrades_for_sale().has("motor_salto"), false)
+	assert_true(gs.upgrades_for_sale().has("bodega_ampliada"))
+	_cleanup(gs)
+
+
+func test_learn_station_and_rumors():
+	var gs := _gs()
+	assert_true(gs.known.is_empty())
+	gs.market.set_state("taller_yunque", "escasez", "comida", 3)
+	gs.learn_station("taller_yunque")
+	assert_eq(int(gs.known["taller_yunque"].day), 1)
+	assert_eq(gs.known["taller_yunque"].state, "Escasez de comida: paga más")
+	gs.learn_station("no_existe")
+	assert_eq(gs.known.size(), 1)
+	# Rumores: solo donde se venden y si llega el dinero.
+	gs.station_id = "ojo_de_ambar"
+	gs.credits = 100
+	assert_eq(gs.buy_rumors(), [])
+	assert_eq(gs.credits, 100)
+	gs.system_id = "encrucijada"
+	gs.station_id = "mercado_encrucijada"
+	var names: Array = gs.buy_rumors()
+	assert_eq(gs.credits, 50)
+	assert_eq(names.size(), 3)
+	var systems := {}
+	for station_id: String in gs.known:
+		systems[gs.content.station_system(station_id)] = true
+	assert_false(systems.has("encrucijada"), "los rumores son de otros sistemas")
+	assert_true(systems.size() >= 3)
+	gs.credits = 20
+	assert_eq(gs.buy_rumors(), [])
+	var d: Dictionary = JSON.parse_string(JSON.stringify(gs.to_dict()))
+	var gs2 := _gs()
+	gs2.load_dict(d)
+	assert_eq(gs2.known.size(), gs.known.size())
+	assert_eq(gs2.known["taller_yunque"].state, "Escasez de comida: paga más")
+	_cleanup(gs)
+	_cleanup(gs2)
+
+
+func test_new_game_has_two_cells():
+	var gs := _gs()
+	gs.new_game("Test")
+	assert_eq(gs.cells(), 2)
+	assert_eq(gs.hold.total(), 2)
+	_cleanup(gs)
+
+
+func test_ledger_by_activity():
+	var gs := _gs()
+	gs.market.variation_range = 0.0
+	gs.market.stations = {}
+	gs.hold.clear()
+	gs.hold.capacity = 40
+	gs.credits = 2000
+	gs.hold.add("hierro", 5)
+	gs.station_id = "ojo_de_ambar"
+	var iron: int = gs.sell("hierro", 5, gs.hold)
+	assert_eq(gs.ledger[1].mineria, iron)
+	# Compro 4 panes en Cuna, añado 2 míos y vendo los 6 en Yunque.
+	gs.system_id = "cuna_verde"
+	gs.station_id = "granero_cuna"
+	assert_true(gs.buy("pan_estelar", 4, gs.hold))
+	gs.hold.add("pan_estelar", 2)
+	gs.system_id = "yunque"
+	gs.station_id = "taller_yunque"
+	var total: int = gs.sell("pan_estelar", 6, gs.hold)
+	assert_eq(gs.ledger[1].comercio + gs.ledger[1].granja, total)
+	assert_eq(gs.ledger[1].comercio, roundi(total * 4.0 / 6.0))
+	assert_eq(gs.bought.get("pan_estelar", 0), 0)
+	gs.add_income("piratas", 150)
+	assert_eq(gs.ledger[1].piratas, 150)
+	assert_true("Minería" in gs.ledger_text(1), gs.ledger_text(1))
+	assert_eq(gs.ledger_text(5), "")
+	_cleanup(gs)
+
+
+func test_ledger_keeps_seven_days_and_survives_save():
+	var gs := _gs()
+	for d in 8:
+		gs.add_income("piratas", 10)
+		gs.sleep()
+	assert_eq(gs.clock.day, 9)
+	gs.add_income("piratas", 10)
+	var days: Array = gs.ledger.keys()
+	days.sort()
+	assert_eq(days, [3, 4, 5, 6, 7, 8, 9])
+	var gs2 := _gs()
+	gs2.load_dict(JSON.parse_string(JSON.stringify(gs.to_dict())))
+	assert_eq(gs2.ledger[9].piratas, 10)
+	assert_eq(gs2.ledger.size(), 7)
+	_cleanup(gs)
+	_cleanup(gs2)
+
+
+func test_buying_more_exclusives_than_stock():
+	var gs := _gs()
+	gs.market.variation_range = 0.0
+	gs.market.stations = {}
+	gs.hold.capacity = 40
+	gs.credits = 10000
+	gs.system_id = "cuna_verde"
+	gs.station_id = "granero_cuna"
+	assert_true(gs.buy("queso_algas", 15, gs.hold))
+	assert_eq(gs.hold.count("queso_algas"), 10, "solo las 10 que había")
+	assert_eq(gs.credits, 10000 - 288 * 10)
+	assert_false(gs.buy("queso_algas", 1, gs.hold), "agotada")
+	_cleanup(gs)
+
+
+func test_quality_sells_for_more():
+	var gs := _gs()
+	gs.market.variation_range = 0.0
+	gs.market.stations = {}
+	gs.station_id = "ojo_de_ambar"
+	gs.hold.add("pan_estelar#2", 1)
+	gs.hold.add("pan_estelar#1", 1)
+	assert_eq(gs.sell("pan_estelar#2", 1, gs.hold), 165)
+	gs.market.stations = {}
+	assert_eq(gs.sell("pan_estelar#1", 1, gs.hold), 138)
+	assert_eq(gs.unit_price("pan_estelar#2", gs.hold), roundi(110 * 0.97 * 1.5))
+	_cleanup(gs)
+
+
+func test_freshness_curve():
+	var gs := _gs()
+	gs.hold.add("baya_escarcha", 1, 1.0)
+	gs.hold.add("trigo_solar", 1, 1.0)
+	gs.hold.add("helecho_plasma", 1)
+	for case in [[3, 1.0], [4, 0.9], [9, 0.4], [20, 0.4]]:
+		gs.clock.day = case[0]
+		assert_true(absf(gs.freshness("baya_escarcha", gs.hold) - case[1]) < 0.001, "día %d" % case[0])
+		assert_eq(gs.freshness("trigo_solar", gs.hold), 1.0, "el trigo no caduca")
+		assert_eq(gs.freshness("helecho_plasma", gs.hold), 1.0, "sin fecha de cosecha (partida vieja)")
+	assert_eq(gs.freshness_text("baya_escarcha", gs.hold), "pasado: −60 %")
+	assert_eq(gs.freshness_text("trigo_solar", gs.hold), "")
+	_cleanup(gs)
+
+
+func test_stale_sells_for_less():
+	var gs := _gs()
+	gs.market.variation_range = 0.0
+	gs.market.stations = {}
+	gs.station_id = "ojo_de_ambar"
+	gs.hold.add("baya_escarcha", 1, 1.0)
+	gs.clock.day = 8
+	assert_eq(gs.unit_price("baya_escarcha", gs.hold), 14)
+	assert_eq(gs.sell("baya_escarcha", 1, gs.hold), 14)
+	# La calidad y la frescura se multiplican.
+	gs.market.stations = {}
+	gs.hold.add("baya_escarcha#2", 1, 1.0)
+	assert_eq(gs.sell("baya_escarcha#2", 1, gs.hold), 21)
+	_cleanup(gs)
+
+
+func test_harvest_day_travels_with_the_goods():
+	var gs := _gs()
+	gs.backpack.add("semilla_baya", 1)
+	gs.farm.till(0)
+	gs.farm.plant(0, "semilla_baya", gs.backpack)
+	for d in 4:
+		gs.farm.water(0)
+		gs.sleep()
+	assert_eq(gs.clock.day, 5)
+	gs.farm.harvest(0, gs.backpack, gs.clock.day)
+	assert_eq(gs.backpack.born_of("baya_escarcha"), 5.0)
+	gs.backpack.move("baya_escarcha", 3, gs.storage)
+	assert_eq(gs.storage.born_of("baya_escarcha"), 5.0)
+	var gs2 := _gs()
+	gs2.load_dict(JSON.parse_string(JSON.stringify(gs.to_dict())))
+	assert_eq(gs2.storage.born_of("baya_escarcha"), 5.0)
+	_cleanup(gs)
+	_cleanup(gs2)
+
+
+func test_factory_uses_best_ingredients_and_takes_lowest_quality():
+	var gs := _gs()
+	gs.storage.add("trigo_solar#2", 2)
+	gs.storage.add("trigo_solar", 2)
+	assert_eq(gs.max_batches("pan"), 2, "cuenta todas las calidades")
+	assert_true(gs.start_factory("pan", 1))
+	assert_eq(gs.storage.count("trigo_solar#2"), 0, "gasta primero los mejores")
+	assert_eq(gs.storage.count("trigo_solar"), 2)
+	gs.factory.advance(60.0)
+	assert_true(gs.collect_factory())
+	assert_eq(gs.storage.count("pan_estelar#2"), 1)
+	# Dos tandas mezclando calidades: sale la más baja.
+	gs.storage.add("trigo_solar#1", 2)
+	assert_true(gs.start_factory("pan", 2))
+	gs.factory.advance(120.0)
+	gs.collect_factory()
+	assert_eq(gs.storage.count("pan_estelar"), 2)
+	_cleanup(gs)
+
+
+func test_factory_modes_from_game_state():
+	var gs := _gs()
+	gs.storage.add("trigo_solar", 2)
+	assert_true(gs.start_factory("pan", 1, "cuidadoso"))
+	assert_eq(gs.factory.minutes_left, 120.0)
+	gs.factory.advance(120.0)
+	gs.collect_factory()
+	assert_eq(gs.storage.count("pan_estelar#1"), 1)
+	# Los minerales no tienen calidad: la aleación sale normal, o buena en modo cuidadoso.
+	gs.storage.add("titanio", 2)
+	gs.storage.add("hierro", 1)
+	assert_true(gs.start_factory("aleacion", 1, "cuidadoso"))
+	gs.factory.advance(240.0)
+	gs.collect_factory()
+	assert_eq(gs.storage.count("aleacion_titanio#1"), 1)
+	_cleanup(gs)
+
+
+func test_take_from_base_is_all_or_nothing_and_reports_quality():
+	var gs := _gs()
+	gs.backpack.add("trigo_solar#1", 1)
+	gs.storage.add("trigo_solar#2", 1)
+	assert_eq(gs.take_quality({"trigo_solar": 3}), -1, "no hay bastante")
+	assert_eq(gs.backpack.count("trigo_solar#1"), 1)
+	assert_eq(gs.take_quality({"trigo_solar": 2}), 1, "la más baja usada")
+	assert_eq(gs.backpack.total() + gs.storage.count("trigo_solar#2"), 0)
+	gs.storage.add("hierro", 3)
+	assert_eq(gs.take_quality({"hierro": 3}), 0, "solo minerales")
+	_cleanup(gs)
+
+
+# ---------------------------------------------------------------- Acciones en bloque y «listo»
+
+func _plant_all(gs: Node, n: int) -> void:
+	gs.backpack.add("semilla_brote", n)
+	for i in n:
+		gs.farm.till(i)
+		gs.farm.plant(i, "semilla_brote", gs.backpack)
+
+
+func test_bulk_harvest_and_ready_text():
+	var gs := _gs()
+	assert_eq(gs.ready_text(), "")
+	_plant_all(gs, 6)
+	gs.farm.advance_day()
+	gs.farm.advance_day()
+	assert_eq(gs.ready_text(), "Listo: 6 parcelas")
+	gs.storage.add("hierro", 3)
+	gs.start_factory("placas")
+	gs.factory.advance(60.0)
+	assert_eq(gs.ready_text(), "Listo: 6 parcelas · fábrica")
+	assert_eq(gs.bulk_farm("hoe", ""), "Cosechadas 6 parcelas")
+	assert_eq(gs.backpack.count("brote_estelar"), 12, "sin regar: 2 por parcela")
+	assert_eq(gs.ready_text(), "Listo: fábrica")
+	_cleanup(gs)
+
+
+func test_bulk_harvest_stops_when_backpack_is_full():
+	var gs := _gs()
+	_plant_all(gs, 6)
+	gs.farm.advance_day()
+	gs.farm.advance_day()
+	gs.backpack.clear()
+	gs.backpack.capacity = 5
+	assert_eq(gs.bulk_farm("water", ""), "Cosechadas 2 parcelas · 4 no caben en la mochila")
+	assert_eq(gs.farm.ready_count(), 4)
+	gs.backpack.capacity = 1
+	gs.backpack.clear()
+	gs.backpack.add("hierro", 1)
+	assert_eq(gs.bulk_farm("water", ""), "La mochila está llena")
+	_cleanup(gs)
+
+
+func test_bulk_tools():
+	var gs := _gs()
+	assert_eq(gs.bulk_farm("hoe", ""), "Labradas 6 parcelas")
+	assert_eq(gs.bulk_farm("hoe", ""), "Nada que hacer con la azada")
+	gs.backpack.add("semilla_brote", 3)
+	assert_eq(gs.bulk_farm("seed", "semilla_brote"), "Plantadas 3 parcelas")
+	assert_eq(gs.bulk_farm("seed", ""), "No llevas semillas en la mochila")
+	assert_eq(gs.bulk_farm("water", ""), "Regadas 3 parcelas")
+	assert_eq(gs.bulk_farm("water", ""), "Nada que hacer con la regadera")
+	gs.backpack.add("abono", 2)
+	assert_eq(gs.bulk_farm("fertilizer", ""), "Abonadas 2 parcelas")
+	assert_eq(gs.bulk_farm("fertilizer", ""), "No llevas abono en la mochila")
+	gs.backpack.add("semilla_brote", 1)
+	assert_eq(gs.bulk_farm("seed", "semilla_brote"), "Plantada 1 parcela")
+	_cleanup(gs)
+
+
+# ---------------------------------------------------------------- Arreglos de la revisión final (parte 2)
+
+func test_cells_and_fertilizer_never_carry_quality():
+	var gs := _gs()
+	gs.storage.add("helecho_plasma#2", 3)
+	gs.storage.add("cristal", 1)
+	assert_true(gs.start_factory("celulas", 1, "cuidadoso"))
+	gs.factory.advance(10000.0)
+	gs.collect_factory()
+	assert_eq(gs.storage.count("celula_energia"), 1, "una célula es una célula: sirve para saltar")
+	gs.storage.add("restos_cosecha", 3)
+	gs.storage.add("hielo", 1)
+	assert_true(gs.start_factory("abono", 1, "cuidadoso"))
+	gs.factory.advance(10000.0)
+	gs.collect_factory()
+	assert_eq(gs.storage.count("abono"), 2)
+	_cleanup(gs)
+
+
+func test_upgrade_accepts_quality_materials():
+	var gs := _gs()
+	gs.credits = 3000
+	gs.system_id = "yunque"
+	gs.station_id = "taller_yunque"
+	gs.hold.add("aleacion_titanio#1", 1)
+	gs.hold.add("aleacion_titanio", 1)
+	gs.hold.add("circuitos#1", 2)
+	gs.hold.add("ambar_estelar", 1)
+	assert_eq(gs.hold_count("aleacion_titanio"), 2)
+	assert_true(gs.buy_upgrade("motor_salto"))
+	assert_eq(gs.hold.total(), 0)
+	_cleanup(gs)
+
+
+func test_sell_then_buy_back_is_never_profitable():
+	var gs := _gs()
+	gs.market.variation_range = 0.0
+	for case in [["granero_cuna", "pan_estelar"], ["taller_yunque", "aleacion_titanio"], ["granero_cuna", "calabaza_vacio"], ["puesto_calima", "cobre"]]:
+		for n in [1, 10, 23, 40]:
+			gs.market.stations = {}
+			var st: StationData = gs.content.station(case[0])
+			var got: int = gs.market.sell(st, case[1], n)
+			var paid: int = gs.market.buy(st, case[1], n)
+			assert_true(paid > got, "%s %s ×%d: cobras %d y recompras por %d" % [case[0], case[1], n, got, paid])
+	_cleanup(gs)
+
+
+func test_no_cell_arbitrage_during_energy_scarcity():
+	var gs := _gs()
+	gs.market.variation_range = 0.0
+	gs.market.stations = {}
+	gs.station_id = "ojo_de_ambar"
+	gs.market.set_state("ojo_de_ambar", "escasez", "energia", 3)
+	gs.credits = 5000
+	assert_true(gs.buy_cells(5))
+	var paid: int = 5000 - gs.credits
+	var got: int = gs.sell("celula_energia", 5, gs.hold)
+	assert_true(got < paid, "cobras %d y pagaste %d" % [got, paid])
+	_cleanup(gs)
+
+
+func test_losing_the_ship_forgets_bought_goods():
+	var gs := _gs()
+	gs.credits = 1000
+	gs.system_id = "cuna_verde"
+	gs.station_id = "granero_cuna"
+	gs.buy("pan_estelar", 2, gs.hold)
+	gs.ship_destroyed()
+	assert_true(gs.bought.is_empty())
+	_cleanup(gs)
+
+
+func test_cells_cost_more_during_energy_scarcity():
+	var gs := _gs()
+	gs.market.variation_range = 0.0
+	var ojo: StationData = gs.content.station("ojo_de_ambar")
+	assert_eq(gs.cell_price(ojo), 225)
+	gs.market.set_state("ojo_de_ambar", "escasez", "energia", 3)
+	assert_eq(gs.cell_price(ojo), 276, "150 × 1,6 × 1,15: nunca más barata que lo que la estación paga")
 	_cleanup(gs)

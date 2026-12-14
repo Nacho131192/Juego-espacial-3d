@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_6fg20"]
+
+[resource]
+script = ExtResource("1_6fg20")
+id = "flor_nebulosa"
+display_name = "Flor de nebulosa"
+base_price = 130
+category = "cultivo"
+group = "lujo"
+fresh_days = 1

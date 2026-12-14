@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/recipe_data.gd" id="1_1n5fi"]
+
+[resource]
+script = ExtResource("1_1n5fi")
+id = "abono"
+display_name = "Abono"
+inputs = {
+"hielo": 1,
+"restos_cosecha": 3
+}
+output_id = "abono"
+output_qty = 2
+minutes = 30

@@ -1,10 +1,11 @@
 [gd_resource type="Resource" script_class="ItemData" format=3]
 
-[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_s"]
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_wj8vo"]
 
 [resource]
-script = ExtResource("1_s")
+script = ExtResource("1_wj8vo")
 id = "conserva_espacial"
 display_name = "Conserva espacial"
 base_price = 170
 category = "producto"
+group = "comida"

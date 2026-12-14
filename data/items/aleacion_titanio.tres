@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_udss8"]
+
+[resource]
+script = ExtResource("1_udss8")
+id = "aleacion_titanio"
+display_name = "Aleación de titanio"
+base_price = 140
+category = "producto"
+group = "piezas"

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/recipe_data.gd" id="1_rbjlv"]
+
+[resource]
+script = ExtResource("1_rbjlv")
+id = "mermelada"
+display_name = "Mermelada de escarcha"
+inputs = {
+"baya_escarcha": 3,
+"hielo": 1
+}
+output_id = "mermelada_escarcha"
+minutes = 90

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/recipe_data.gd" id="1_4eiyu"]
+
+[resource]
+script = ExtResource("1_4eiyu")
+id = "estofado"
+display_name = "Estofado de magma"
+inputs = {
+"calabaza_vacio": 1,
+"raiz_magma": 1
+}
+output_id = "estofado_magma"
+minutes = 90

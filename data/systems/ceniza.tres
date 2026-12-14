@@ -10,7 +10,7 @@ script = ExtResource("1_ruhmg")
 display_name = "Chatarral"
 kind = "zona_rocosa"
 center = Vector3(3000, 0, -4000)
-crystal_chance = 0.3
+rare_chance = 0.3
 
 [sub_resource type="Resource" id="Resource_j24d0"]
 script = ExtResource("2_et06l")
@@ -29,6 +29,8 @@ owner = "Hermandad de la Ceniza"
 position = Vector3(-2500, 200, -4800)
 sells_cells = true
 cell_price_factor = 2.5
+needs = Array[String](["lujo", "energia"])
+sells_items = Array[String](["reliquias_contrabando"])
 
 [resource]
 script = ExtResource("3_8i3ge")

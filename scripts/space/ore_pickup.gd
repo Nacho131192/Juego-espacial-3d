@@ -16,13 +16,14 @@ var _spin := Vector3.ZERO
 func _ready() -> void:
 	add_to_group("pickups")
 	var mat := StandardMaterial3D.new()
-	if item_id == "cristal":
-		mat.albedo_color = Color(0.4, 0.95, 1.0)
+	var it: ItemData = GameState.content.item(item_id)
+	mat.albedo_color = it.color if it else Color(0.55, 0.5, 0.45)
+	if it and it.base_price >= 45:
+		# Los minerales valiosos brillan.
 		mat.emission_enabled = true
-		mat.emission = Color(0.2, 0.8, 1.0)
+		mat.emission = it.color
 		mat.emission_energy_multiplier = 2.5
 	else:
-		mat.albedo_color = Color(0.55, 0.5, 0.45)
 		mat.metallic = 0.6
 		mat.roughness = 0.5
 	var mesh := BoxMesh.new()

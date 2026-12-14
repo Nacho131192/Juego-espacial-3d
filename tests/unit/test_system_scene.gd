@@ -7,6 +7,7 @@ func _open(system: String, arrival := "jump", station := "", pos := Vector3.ZERO
 	var tree := Engine.get_main_loop() as SceneTree
 	if fresh:
 		GameState.new_game("Test")
+		GameState.hold.clear()
 	GameState.running = false
 	GameState.flags["help_seen_space"] = true
 	GameState.system_id = system
@@ -52,11 +53,13 @@ func test_pirates_and_crystal():
 	var s := _open("yunque")
 	await tree.physics_frame
 	assert_eq(tree.get_nodes_in_group("enemies").size(), 4)
-	var crystal := 0
+	var rare := 0
 	for a in tree.get_nodes_in_group("asteroids"):
-		if a.has_crystal:
-			crystal += 1
-	assert_true(crystal > 10 and crystal < 60, str(crystal))
+		assert_eq(a.common_id, "cobre")
+		assert_eq(a.rare_id, "titanio")
+		if a.has_rare:
+			rare += 1
+	assert_true(rare > 10 and rare < 60, str(rare))
 	await _close(s)
 
 

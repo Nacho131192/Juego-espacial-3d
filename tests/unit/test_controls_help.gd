@@ -34,6 +34,7 @@ func test_first_visit_to_space_shows_controls_once():
 	var tree := Engine.get_main_loop() as SceneTree
 	var help = tree.root.get_node("ControlsHelp")
 	GameState.new_game("Test")
+	GameState.hold.clear()
 	GameState.running = false
 	var space = preload("res://scenes/space/space.tscn").instantiate()
 	tree.root.add_child(space)
@@ -49,6 +50,7 @@ func test_base_shows_controls_after_intro_letter():
 	var tree := Engine.get_main_loop() as SceneTree
 	var help = tree.root.get_node("ControlsHelp")
 	GameState.new_game("Test")
+	GameState.hold.clear()
 	GameState.running = false
 	var base = preload("res://scenes/base/base.tscn").instantiate()
 	tree.root.add_child(base)

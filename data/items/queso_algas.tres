@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_qay3n"]
+
+[resource]
+script = ExtResource("1_qay3n")
+id = "queso_algas"
+display_name = "Queso de algas"
+base_price = 250
+category = "producto"
+group = "exclusiva"
+exclusive_origin = "cuna_verde"

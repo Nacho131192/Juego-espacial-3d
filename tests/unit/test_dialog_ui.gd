@@ -36,6 +36,7 @@ func test_transfer_and_factory_windows_fit_on_screen():
 		ProjectSettings.get_setting("display/window/size/viewport_width"),
 		ProjectSettings.get_setting("display/window/size/viewport_height"))
 	GameState.new_game("Test")
+	GameState.hold.clear()
 	GameState.running = false
 	for i in 12:
 		GameState.storage.add(GameState.content.items.keys()[i % 11], 1)
@@ -53,3 +54,27 @@ func test_transfer_and_factory_windows_fit_on_screen():
 	transfer.free()
 	factory.free()
 	tree.root.size = old_size
+
+
+func test_factory_window_modes():
+	var tree := Engine.get_main_loop() as SceneTree
+	GameState.new_game("Test")
+	GameState.running = false
+	GameState.storage.add("trigo_solar#2", 2)
+	var ui = preload("res://scenes/ui/factory_ui.tscn").instantiate()
+	tree.root.add_child(ui)
+	ui.open()
+	await tree.process_frame
+	assert_eq(ui.mode_select.item_count, 3)
+	assert_true(ui.mode_select.size.y < 60.0, "el desplegable no ocupa media ventana: %s" % ui.mode_select.size)
+	assert_eq(ui.selected_mode(), "normal")
+	assert_true("tienes 2" in ui.recipe_text("pan"), ui.recipe_text("pan"))
+	assert_true("excelente" in ui.recipe_text("pan"), "dice la calidad que saldrá: " + ui.recipe_text("pan"))
+	ui.mode_select.select(2)
+	assert_eq(ui.selected_mode(), "cuidadoso")
+	assert_true("2 h" in ui.recipe_text("pan"), ui.recipe_text("pan"))
+	ui.start("pan", 1)
+	assert_eq(GameState.factory.mode, "cuidadoso")
+	assert_eq(GameState.factory.output_key(), "pan_estelar#2")
+	ui.free()
+	await tree.process_frame

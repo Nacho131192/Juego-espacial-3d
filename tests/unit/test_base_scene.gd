@@ -6,6 +6,7 @@ const BaseScene := preload("res://scenes/base/base.tscn")
 func test_base_scene_layout_and_hoe():
 	var tree := Engine.get_main_loop() as SceneTree
 	GameState.new_game("Test")
+	GameState.hold.clear()
 	GameState.running = false
 	GameState.flags["intro_seen"] = true
 	GameState.flags["help_seen_base"] = true

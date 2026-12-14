@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_qxhgg"]
+
+[resource]
+script = ExtResource("1_qxhgg")
+id = "fluorita_vacio"
+display_name = "Fluorita de vacío"
+base_price = 110
+category = "mineral"
+group = "minerales"
+color = Color(0.6, 0.4, 1, 1)

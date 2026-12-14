@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_sebxq"]
+
+[resource]
+script = ExtResource("1_sebxq")
+id = "estofado_magma"
+display_name = "Estofado de magma"
+base_price = 190
+category = "producto"
+group = "comida"

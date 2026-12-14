@@ -15,6 +15,16 @@ amarillas, blancas y azules recargas células gratis, despacio. Dentro de cada s
 viajas en supercrucero. Si te quedas sin células, puedes pedir un remolque (y quedar
 a deber). Los cultivos crecen aunque no los riegues, pero dan menos cosecha.
 
+**Etapa 2, parte 2, economía y granja:** cada estación tiene su mercado. Paga caro lo
+que necesita y vende barato lo que produce, los precios reaccionan a lo que compras y
+vendes, y a veces entra en escasez o excedente. Cada sistema vende una mercancía
+exclusiva que vale más cuanto más lejos la lleves. Hay cultivos, minerales y recetas
+nuevos que solo se consiguen viajando, y una mejora de motor para llegar más lejos.
+En la granja, el abono sube la calidad de la cosecha, la calidad pasa a lo que fabricas
+y al precio, algunos cultivos frescos pierden valor con los días y a veces recuperas
+semillas al cosechar. La fábrica trabaja en modo normal, rápido o cuidadoso.
+Las cifras de la economía están en [docs/equilibrado.md](docs/equilibrado.md).
+
 ## Cómo jugar
 
 1. Descarga [Godot 4.8](https://godotengine.org/download) (versión normal, no .NET).
@@ -45,14 +55,15 @@ La **E** es la tecla de acción. Abajo en el centro hay una barra: eliges qué h
 | Shift en supercrucero | Sobrecarga: el doble de rápido, pero luego 10 s sin turbo ni disparo |
 | M | Mapa galáctico: saltar a otro sistema o pedir remolque |
 
-**A pie, en la base** · barra: `1 Azada` · `2 Regadera` · `3 Semillas`
+**A pie, en la base** · barra: `1 Azada` · `2 Regadera` · `3 Semillas` · `4 Abono`
 
 | Tecla | Acción |
 |---|---|
 | WASD | Moverse (Shift para correr) |
 | Espacio | Saltar |
 | E | Entrar en la nave, dormir, almacén, fábrica, consola; usar la herramienta o cosechar |
-| 1 / 2 / 3 o rueda | Elegir en la barra (3 otra vez cambia de semilla) |
+| 1 / 2 / 3 / 4 o rueda | Elegir en la barra (3 otra vez cambia de semilla) |
+| F | En el huerto: cosechar todo lo listo o, si no hay nada listo, usar la herramienta en todas las parcelas |
 | Clic izquierdo | También usa la herramienta sobre la parcela |
 | TAB | Pasar objetos entre la mochila y la bodega de la nave |
 | Botón derecho + arrastrar | Mover la cámara (también Z / C) |

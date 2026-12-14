@@ -30,6 +30,8 @@ const ACTIONS := {
 	"herramienta_1": [KEY_1],
 	"herramienta_2": [KEY_2],
 	"herramienta_3": [KEY_3],
+	"herramienta_4": [KEY_4],
+	"accion_en_bloque": [KEY_F],
 	"cerrar": [KEY_ESCAPE],
 	"ayuda": [KEY_H, KEY_F1],
 	"supercrucero": [KEY_J],

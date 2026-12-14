@@ -14,6 +14,9 @@ const TOW_PER_HOP := 60
 ## Junto a estas estrellas se puede recargar gratis.
 const RECHARGE_STARS := ["amarilla", "gigante_amarilla", "blanca", "azul"]
 
+const EXCLUSIVE_PER_LY := 0.1
+const EXCLUSIVE_MAX := 2.0
+
 var content: ContentDB
 
 
@@ -88,6 +91,13 @@ func would_strand(to: String, cells_after: int, max_range: float) -> bool:
 		if jump_cost(to, n) <= cells_after and _refuel_here(n):
 			return false
 	return true
+
+
+## Cuánto más vale una mercancía exclusiva en un sistema: +8 % por año luz desde su origen, hasta el doble.
+func exclusive_factor(item: ItemData, system_id: String) -> float:
+	if item.exclusive_origin == "" or content.system(item.exclusive_origin) == null or content.system(system_id) == null:
+		return 1.0
+	return minf(1.0 + EXCLUSIVE_PER_LY * distance(item.exclusive_origin, system_id), EXCLUSIVE_MAX)
 
 
 func _refuel_here(id: String) -> bool:

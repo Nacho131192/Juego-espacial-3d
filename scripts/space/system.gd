@@ -213,7 +213,9 @@ func _build_belt(b: BeltData) -> void:
 				rng.randf_range(-0.5, 0.5) * b.size.y, rng.randf_range(-0.5, 0.5) * b.size.z)
 		var a = AsteroidScene.instantiate()
 		a.radius = rng.randf_range(2.0, 6.0) if rng.randf() < 0.85 else rng.randf_range(8.0, 14.0)
-		a.has_crystal = rng.randf() < b.crystal_chance
+		a.common_id = b.common_id
+		a.rare_id = b.rare_id
+		a.has_rare = rng.randf() < b.rare_chance
 		a.position = pos
 		asteroids.add_child(a)
 	_add_destination(b.center, b.display_name, 0.0)

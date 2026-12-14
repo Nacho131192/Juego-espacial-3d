@@ -182,12 +182,54 @@ Diez sistemas: un **núcleo** de cinco alrededor de casa (comercio, encargos y s
 
 ### 7.4 Calidad
 - La cosecha tiene **calidad**, que pasa al producto fabricado y al precio de venta. **(autor)**
-- Como el riego ya decide la cantidad (6.10), la calidad la sube el **abono**, que se fabrica en la base con restos de cosecha y hielo. **(Claude)**
+- Como el riego ya decide la cantidad (6.10), la calidad la sube el **abono**, que se echa en la parcela al plantar. **(Claude)**
+- **Restos de cosecha:** cada cosecha da también 1 de restos. Abono = 3 restos + 1 hielo → 2 abono. El hielo viene de Escarcha, así que el abono pide viajar. **(Claude)**
 - Tres niveles, normal, buena y excelente, con +0 %, +25 % y +50 % de precio. **(Claude)**
 
 ### 7.5 Comodidad en la granja
 - **Acciones en bloque:** cosechar todo, replantar todo y regar todo lo que tengas a mano. **(autor)**
 - **Panel de «listo»:** qué parcelas y máquinas están terminadas. **(autor)**
+
+### 7.6 Añadidos tras comparar con otros juegos
+Los aprobó el autor el 2026-12-14 («vamos con tu recomendación»). Los números son de Claude y provisionales.
+
+**Estados de estación** (idea de Elite)
+- Cada día, cada estación sin estado tiene un 10 % de probabilidad de entrar en uno, que dura de 3 a 5 días:
+  - **Escasez de <grupo>:** paga un 60 % más por ese grupo.
+  - **Excedente de <grupo>:** vende ese grupo un 40 % más barato.
+- Grupos de mercancía: comida, minerales, piezas, lujo y energía. Cada objeto tiene su grupo en la ficha.
+- Te enteras al llegar a la estación o por los rumores de Encrucijada. El mapa los muestra en los sistemas visitados, con el día en que lo supiste.
+- Salen de la semilla de la partida y del día, así que se pueden reproducir en las pruebas.
+
+**Frescos y elaborados** (idea de Star Citizen y Lightyear Frontier)
+- Algunos cultivos son **frescos**: tras unos días desde la cosecha pierden un 10 % de su precio por día, con un mínimo del 40 %. Brote estelar 3 días, helecho de plasma 2, baya de escarcha 2 y flor de nebulosa 1. La calabaza, el trigo y la raíz de magma no caducan.
+- Los productos de fábrica no caducan.
+- Para no complicar el inventario, cada montón de un fresco guarda una «edad media»: al juntar unidades de días distintos, se promedia. Pasa igual en la bodega, en la mochila y en el almacén.
+- La estación muestra el precio ya rebajado y un aviso («pasado: −30 %»).
+
+**Mercancía exclusiva por sistema** (idea de los bienes raros de Elite)
+- Cada sistema con estación vende una mercancía que solo se compra allí. Vale más cuanto más lejos la vendas: +10 % por año luz desde su origen, hasta un +100 %. Cada estación tiene 10 unidades al día.
+- Propuesta de nombres (el autor puede cambiarlos): queso de algas (Cuna Verde), herramientas forjadas (Yunque), licor de hielo (Escarcha), especias de la Liga (Encrucijada), sal volcánica (Caldera), seda de nebulosa (Velo Violeta), reliquias de contrabando (Ceniza) y conserva del tío (Brasa).
+
+**Semillas recuperadas** (idea de Albion)
+- Al cosechar, hay un 10 % de probabilidad de recuperar 1 semilla, y un 40 % si la parcela tenía abono.
+
+**Modos de fábrica** (idea del refinado de Star Citizen)
+- **Normal:** como ahora.
+- **Rápido:** la mitad de tiempo, pero la calidad baja un nivel.
+- **Cuidadoso:** el doble de tiempo, y la calidad sube un nivel (como mucho, excelente).
+
+**Arranque**
+- La partida nueva empieza con **2 células** en la bodega, para poder hacer el primer viaje pronto.
+
+**Ajustes al construirlo (2026-12-14)**
+- Los precios finales salieron de la hoja de equilibrado y están explicados en [`docs/equilibrado.md`](../../equilibrado.md). Lo más importante: la célula baja de 260 a 150 créditos, porque viajar no compensaba.
+- Cada estación vende una lista corta y propia. Lo que «produce» decide el precio, no el surtido.
+- La calidad solo existe en comida, artículos de lujo y piezas. Las células, el abono, los restos y los minerales son siempre normales.
+- Recomprar en una estación nunca sale más barato por haberle vendido antes.
+
+**Hoja de equilibrado**
+- Antes de fijar precios se hace una tabla de ingresos por día de juego de cada actividad (granja, minería, comercio, mercancía exclusiva) con un día bien jugado. Ninguna debe dar más del doble que otra.
 
 ---
 
@@ -222,6 +264,8 @@ Entran los tipos del 1 al 10. La escolta queda para una etapa posterior. **(auto
 - Impulso arriesgado junto a estrellas inestables. **(autor)**
 - Aspersores fabricables. **(autor)**
 - Habilidad de pilotaje en el túnel de salto. **(autor)**
+- Minería delicada de minerales raros (franja de potencia del láser) y cadenas de abastecimiento entre estaciones. **(autor)**
+- Venta desde la base a precio reducido: descartada, porque quita razones para viajar. **(autor)**
 - Escolta (encargo 11). **(autor)**
 - Paso de las escenas de la Etapa 1 al estilo nuevo: tarea aparte. **(autor)**
 

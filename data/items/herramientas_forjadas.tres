@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_qw1oo"]
+
+[resource]
+script = ExtResource("1_qw1oo")
+id = "herramientas_forjadas"
+display_name = "Herramientas forjadas"
+base_price = 290
+category = "producto"
+group = "exclusiva"
+exclusive_origin = "yunque"

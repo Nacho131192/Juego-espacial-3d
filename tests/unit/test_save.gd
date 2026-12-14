@@ -75,3 +75,16 @@ func test_unknown_system_falls_back_to_brasa():
 	assert_eq(gs.visited, ["brasa", "yunque"])
 	assert_eq(gs.debt, 0)
 	gs.free()
+
+
+func test_v2_save_loads_with_default_markets():
+	var gs = GameStateScript.new()
+	gs._ready()
+	gs.load_dict({"version": 2, "credits": 10, "system_id": "yunque",
+		"market": {"variation": {"hierro": 1.05}, "sold": {"hierro": 9}}})
+	gs.market.variation_range = 0.0
+	gs.market.stations = {}
+	assert_eq(gs.system_id, "yunque")
+	assert_eq(gs.market.price(gs.content.station("ojo_de_ambar"), "hierro"), 12)
+	assert_eq(int(gs.to_dict().version), 3)
+	gs.free()

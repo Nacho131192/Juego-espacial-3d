@@ -6,6 +6,7 @@ const SpaceScene := preload("res://scenes/space/space.tscn")
 func test_space_scene_layout():
 	var tree := Engine.get_main_loop() as SceneTree
 	GameState.new_game("Test")
+	GameState.hold.clear()
 	GameState.running = false
 	GameState.arrival = ""
 	GameState.location = "space"
@@ -22,6 +23,12 @@ func test_space_scene_layout():
 	assert_true("CÉLULAS 0" in space.hud.stats.text, space.hud.stats.text)
 	assert_true("SISTEMA Brasa" in space.hud.stats.text, space.hud.stats.text)
 	assert_false("DEUDA" in space.hud.stats.text)
+	assert_eq(space.hud.ready_label.text, "")
+	GameState.storage.add("hierro", 3)
+	GameState.start_factory("placas")
+	GameState.factory.advance(60.0)
+	await tree.process_frame
+	assert_eq(space.hud.ready_label.text, "EN TU BASE · Listo: fábrica")
 	assert_eq(tree.get_nodes_in_group("asteroids").size(), 160)
 	assert_eq(space.spawn_point().origin, Vector3(0, 300, 0))
 	assert_true(space.player.global_position.distance_to(Vector3(0, 300, 0)) < 5.0)
@@ -47,6 +54,7 @@ func test_space_scene_layout():
 func test_pirates_down_today_do_not_respawn():
 	var tree := Engine.get_main_loop() as SceneTree
 	GameState.new_game("Test")
+	GameState.hold.clear()
 	GameState.running = false
 	GameState.arrival = ""
 	GameState.location = "space"

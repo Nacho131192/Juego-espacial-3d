@@ -19,7 +19,20 @@ const PASS_OUT_MAX := 500
 ## Créditos por punto de casco reparado en la estación.
 const HULL_REPAIR_PER_POINT := 3
 const START_ITEMS := {"semilla_brote": 10, "semilla_calabaza": 4}
+## Con qué empieza la bodega de la nave: células para el primer viaje.
+const START_HOLD := {"celula_energia": 2}
+## Días que guarda el libro de cuentas.
+const LEDGER_DAYS := 7
+const LEDGER_KINDS := ["granja", "mineria", "comercio", "piratas"]
+const LEDGER_NAMES := {"granja": "Granja y fábrica", "mineria": "Minería", "comercio": "Comercio", "piratas": "Piratas"}
 const HOME_SYSTEM := "brasa"
+const HOME_STATION := "ojo_de_ambar"
+## Precio de los rumores y de cuántos sistemas hablan.
+const RUMOR_PRICE := 50
+const RUMOR_SYSTEMS := 3
+## Frescura: lo que pierde un fresco por día pasado y su valor mínimo.
+const STALE_PER_DAY := 0.1
+const MIN_FRESHNESS := 0.4
 const CELL_ID := "celula_energia"
 ## Minutos de juego junto a una estrella para recargar una célula.
 const RECHARGE_MINUTES_PER_CELL := 120.0
@@ -66,6 +79,13 @@ var recharge_minutes := 0.0
 var pirates_down: Dictionary = {}
 ## Alcance extra del motor (mejoras, parte 2).
 var jump_range_bonus := 0.0
+## Lo que sabes del mercado de cada estación: id → {"day": int, "state": String}.
+## Se aprende al atracar o comprando rumores.
+var known: Dictionary = {}
+## Libro de cuentas: día → {"granja", "mineria", "comercio", "piratas"}.
+var ledger: Dictionary = {}
+## Unidades compradas en estaciones que aún no has vendido (id → cantidad).
+var bought: Dictionary = {}
 
 
 func _ready() -> void:
@@ -94,6 +114,7 @@ func reset() -> void:
 	factory.content = content
 	market = Market.new()
 	market.content = content
+	market.galaxy = galaxy
 	backpack = Inventory.new(BACKPACK)
 	hold = Inventory.new(HOLD_START)
 	storage = Inventory.new(STORAGE_START)
@@ -115,6 +136,9 @@ func reset() -> void:
 	recharge_minutes = 0.0
 	pirates_down = {}
 	jump_range_bonus = 0.0
+	known = {}
+	ledger = {}
+	bought = {}
 
 
 func new_game(name: String) -> void:
@@ -123,7 +147,9 @@ func new_game(name: String) -> void:
 	galaxy_seed = maxi(rng.randi() & 0x7fffffff, 1)
 	for id in START_ITEMS:
 		storage.add(id, START_ITEMS[id])
-	market.advance_day(rng)
+	for id in START_HOLD:
+		hold.add(id, START_HOLD[id])
+	market.advance_day(clock.day, galaxy_seed)
 	running = true
 
 
@@ -142,8 +168,8 @@ func sleep() -> void:
 		location_provider.call()
 	factory.advance(clock.minutes_until_morning())
 	farm.advance_day()
-	market.advance_day(rng)
 	clock.start_next_day()
+	market.advance_day(clock.day, galaxy_seed)
 	day_started.emit(clock.day)
 	if save:
 		save.save_game(to_dict())
@@ -164,6 +190,7 @@ func ship_destroyed() -> void:
 	location = "base"
 	system_id = HOME_SYSTEM
 	station_id = ""
+	bought = {}
 
 
 func set_hull(value: int) -> void:
@@ -292,8 +319,11 @@ func record_pirate_down() -> void:
 	pirates_down[system_id] = d
 
 
+## Precio de una célula en la estación: nunca por debajo de lo que la propia
+## estación paga por ellas más el margen (si no, se podrían revender allí mismo).
 func cell_price(station: StationData) -> int:
-	return roundi(content.item(CELL_ID).base_price * station.cell_price_factor)
+	var listed := roundi(content.item(CELL_ID).base_price * station.cell_price_factor)
+	return maxi(listed, ceili(market.price(station, CELL_ID) * Market.BUY_MARGIN))
 
 
 ## Compra células en la estación donde estás atracado.
@@ -309,46 +339,320 @@ func buy_cells(qty: int) -> bool:
 	return true
 
 
-func sell(id: String, qty: int, from: Inventory) -> int:
-	if not market.can_sell(id) or qty <= 0 or not from.remove(id, qty):
+## Apunta lo que se sabe hoy del mercado de una estación.
+func learn_station(id: String) -> void:
+	if content.station(id) == null:
+		return
+	known[id] = {"day": clock.day, "state": market.state_text(id)}
+
+
+## Compra rumores: el mercado de las estaciones de otros 3 sistemas.
+## Devuelve los nombres de esos sistemas, o [] si no se pudo.
+func buy_rumors() -> Array[String]:
+	var names: Array[String] = []
+	var st := current_station()
+	if st == null or not st.sells_rumors or credits < RUMOR_PRICE:
+		return names
+	var candidates: Array = []
+	var ids := content.systems.keys()
+	ids.sort()
+	for id: String in ids:
+		if id != system_id and not content.system(id).stations.is_empty():
+			candidates.append(id)
+	var pick := RandomNumberGenerator.new()
+	pick.seed = hash([galaxy_seed, clock.day, "rumores"])
+	while names.size() < RUMOR_SYSTEMS and not candidates.is_empty():
+		var id: String = candidates.pop_at(pick.randi() % candidates.size())
+		for other: StationData in content.system(id).stations:
+			learn_station(other.id)
+		names.append(content.system(id).display_name)
+	add_credits(-RUMOR_PRICE)
+	return names
+
+
+## Estación con la que comercias: donde estás atracado o, si no consta, la de casa.
+func trade_station() -> StationData:
+	var st := current_station()
+	return st if st != null else content.station(HOME_STATION)
+
+
+## Frescura de un montón: 1 si no caduca o no consta cuándo se cosechó; si no,
+## pierde un 10 % por cada día pasado de su aguante, hasta quedarse en el 40 %.
+func freshness(key: String, inv: Inventory) -> float:
+	var it := content.item(key)
+	var born_day := inv.born_of(key)
+	if it == null or it.fresh_days <= 0 or is_nan(born_day):
+		return 1.0
+	var late := maxf(clock.day - born_day - it.fresh_days, 0.0)
+	return maxf(MIN_FRESHNESS, 1.0 - STALE_PER_DAY * late)
+
+
+## "pasado: −30 %" o "" si está fresco.
+func freshness_text(key: String, inv: Inventory) -> String:
+	var f := freshness(key, inv)
+	return "" if f >= 0.999 else "pasado: −%d %%" % roundi((1.0 - f) * 100.0)
+
+
+## Lo que vale más o menos un montón concreto: por su calidad y su frescura.
+func sale_multiplier(key: String, inv: Inventory) -> float:
+	return Stack.QUALITY_FACTOR[Stack.quality_of(key)] * freshness(key, inv)
+
+
+## Precio que te pagan ahora por la siguiente unidad de ese montón.
+func unit_price(key: String, inv: Inventory) -> int:
+	return market.sell_preview(trade_station(), Stack.id_of(key), sale_multiplier(key, inv))
+
+
+## Vende en la estación donde estás. "key" puede llevar calidad. Devuelve lo cobrado.
+func sell(key: String, qty: int, from: Inventory) -> int:
+	var id := Stack.id_of(key)
+	if not market.can_sell(id) or qty <= 0 or from.count(key) < qty:
 		return 0
-	var total := market.sell(id, qty)
+	var k := sale_multiplier(key, from)
+	from.remove(key, qty)
+	var total := market.sell(trade_station(), id, qty, k)
 	add_credits(total)
+	_record_sale(id, qty, total)
 	return total
 
 
+## Compra a la estación donde estás, si lo vende y te llega el dinero y el sitio.
 func buy(id: String, qty: int, into: Inventory) -> bool:
-	var price := market.buy_price(id)
-	if price < 0 or qty <= 0 or credits < price * qty or into.free_space() < qty:
+	var st := trade_station()
+	var stock := market.stock_left(st, id)
+	if stock >= 0:
+		qty = mini(qty, stock)
+	if qty <= 0 or not market.sells(st, id) or into.free_space() < qty:
 		return false
-	into.add(id, qty)
-	add_credits(-price * qty)
+	if credits < market.buy_cost(st, id, qty):
+		return false
+	add_credits(-market.buy(st, id, qty))
+	into.add(id, qty, float(clock.day))
+	if market.can_sell(id):
+		bought[id] = int(bought.get(id, 0)) + qty
 	return true
 
 
+# ---------------------------------------------------------------- Huerto en bloque
+
+## Qué hay terminado en la base: "Listo: 4 parcelas · fábrica", o "".
+func ready_text() -> String:
+	var parts: Array[String] = []
+	var n := farm.ready_count()
+	if n > 0:
+		parts.append("%d %s" % [n, "parcela" if n == 1 else "parcelas"])
+	if factory.output_ready:
+		parts.append("fábrica")
+	return "" if parts.is_empty() else "Listo: " + " · ".join(parts)
+
+
+## Hace en todas las parcelas lo que la tecla E haría en una: si hay parcelas listas,
+## las cosecha; si no, usa la herramienta elegida donde tenga sentido.
+## Devuelve un resumen para mostrar al jugador.
+func bulk_farm(tool: String, seed_id: String, rng: RandomNumberGenerator = null) -> String:
+	if farm.ready_count() > 0:
+		var done := 0
+		var left := 0
+		for i in farm.unlocked:
+			if not farm.is_ready(i):
+				continue
+			if farm.harvest(i, backpack, clock.day, rng) != "":
+				done += 1
+			else:
+				left += 1
+		if done == 0:
+			return "La mochila está llena"
+		var text := _plots_text("Cosechada", done)
+		return text if left == 0 else "%s · %d no caben en la mochila" % [text, left]
+	var n := 0
+	match tool:
+		"hoe":
+			for i in farm.unlocked:
+				if farm.till(i):
+					n += 1
+			return _plots_text("Labrada", n) if n > 0 else "Nada que hacer con la azada"
+		"water":
+			for i in farm.unlocked:
+				if farm.plots[i].state == Farm.PlotState.PLANTED and not farm.plots[i].watered and farm.water(i):
+					n += 1
+			return _plots_text("Regada", n) if n > 0 else "Nada que hacer con la regadera"
+		"seed":
+			if seed_id == "" or backpack.count(seed_id) == 0:
+				return "No llevas semillas en la mochila"
+			for i in farm.unlocked:
+				if backpack.count(seed_id) > 0 and farm.plant(i, seed_id, backpack):
+					n += 1
+			return _plots_text("Plantada", n) if n > 0 else "No hay tierra labrada libre"
+		"fertilizer":
+			if backpack.count(Farm.FERTILIZER_ID) == 0:
+				return "No llevas abono en la mochila"
+			for i in farm.unlocked:
+				if backpack.count(Farm.FERTILIZER_ID) > 0 and farm.fertilize(i, backpack):
+					n += 1
+			return _plots_text("Abonada", n) if n > 0 else "No hay parcelas plantadas sin abono"
+	return ""
+
+
+## "Regadas 3 parcelas" / "Regada 1 parcela".
+static func _plots_text(verb: String, n: int) -> String:
+	return "%s 1 parcela" % verb if n == 1 else "%ss %d parcelas" % [verb, n]
+
+
+# ---------------------------------------------------------------- Libro de cuentas
+
+## Ingreso que no es una venta (recompensas): suma créditos y lo apunta.
+func add_income(kind: String, amount: int) -> void:
+	add_credits(amount)
+	_ledger_add(kind, amount)
+
+
+## Resumen de lo ganado un día, o "" si no hay nada apuntado.
+func ledger_text(day: int) -> String:
+	if not ledger.has(day):
+		return ""
+	var parts: Array[String] = []
+	var total := 0
+	for kind in LEDGER_KINDS:
+		var v := int(ledger[day].get(kind, 0))
+		total += v
+		if v > 0:
+			parts.append("%s %d" % [LEDGER_NAMES[kind], v])
+	return "Día %d: %d cr (%s)" % [day, total, ", ".join(parts)] if total > 0 else ""
+
+
+## Apunta una venta: lo que compraste para revender es comercio; lo demás, según el grupo.
+func _record_sale(id: String, qty: int, total: int) -> void:
+	var traded := mini(qty, int(bought.get(id, 0)))
+	if traded > 0:
+		bought[id] = int(bought[id]) - traded
+		if bought[id] <= 0:
+			bought.erase(id)
+	var trade_part := roundi(total * float(traded) / qty)
+	_ledger_add("comercio", trade_part)
+	var it := content.item(id)
+	_ledger_add("mineria" if it and it.group in ["minerales", "piezas"] else "granja", total - trade_part)
+
+
+func _ledger_add(kind: String, amount: int) -> void:
+	if amount <= 0:
+		return
+	if not ledger.has(clock.day):
+		ledger[clock.day] = {"granja": 0, "mineria": 0, "comercio": 0, "piratas": 0}
+	ledger[clock.day][kind] = int(ledger[clock.day].get(kind, 0)) + amount
+	for day in ledger.keys():
+		if int(day) <= clock.day - LEDGER_DAYS:
+			ledger.erase(day)
+
+
+## Unidades de un objeto en la bodega, contando todas las calidades.
+func hold_count(id: String) -> int:
+	return _count_any([hold], id)
+
+
+func hold_has(req: Dictionary) -> bool:
+	for k in req:
+		if hold_count(k) < int(req[k]):
+			return false
+	return true
+
+
+func _count_any(invs: Array, id: String) -> int:
+	var n := 0
+	for q in Stack.MAX_QUALITY + 1:
+		for inv: Inventory in invs:
+			n += inv.count(Stack.key(id, q))
+	return n
+
+
+## Quita n unidades de un objeto de esos inventarios, de cualquier calidad (primero la más baja).
+func _take_any(invs: Array, id: String, n: int) -> void:
+	for q in Stack.MAX_QUALITY + 1:
+		for inv: Inventory in invs:
+			var take := mini(inv.count(Stack.key(id, q)), n)
+			if take > 0:
+				inv.remove(Stack.key(id, q), take)
+				n -= take
+
+
+## Mejoras que vende la estación donde estás (id → UpgradeData).
+func upgrades_for_sale() -> Dictionary:
+	var out := {}
+	var st := trade_station()
+	for id: String in content.upgrades:
+		var u := content.upgrade(id)
+		if u.sold_at_kinds.is_empty() or (st != null and st.kind in u.sold_at_kinds):
+			out[id] = u
+	return out
+
+
+## Compra una mejora: cuesta créditos y, a veces, materiales de la bodega.
 func buy_upgrade(id: String) -> bool:
-	var u := content.upgrade(id)
-	if u == null or id in upgrades or credits < u.price:
+	var u: UpgradeData = upgrades_for_sale().get(id)
+	if u == null or id in upgrades or credits < u.price or not hold_has(u.requires):
 		return false
+	for k in u.requires:
+		_take_any([hold], k, int(u.requires[k]))
 	add_credits(-u.price)
 	upgrades.append(id)
 	_apply_upgrade(u)
 	return true
 
 
+## Unidades de un objeto en la mochila y el almacén, contando todas las calidades.
+func base_count(id: String) -> int:
+	return _count_any([backpack, storage], id)
+
+
 ## Consume de la mochila y después del almacén. Todo o nada.
 func take_from_base(req: Dictionary) -> bool:
+	return take_quality(req) >= 0
+
+
+## Como take_from_base, pero dice con qué calidad salió: gasta primero lo mejor y
+## devuelve la calidad más baja usada (los minerales no cuentan; 0 si solo hay minerales).
+## -1 si no había bastante: entonces no se gasta nada.
+func take_quality(req: Dictionary) -> int:
 	for k in req:
-		if backpack.count(k) + storage.count(k) < int(req[k]):
-			return false
+		if base_count(k) < int(req[k]):
+			return -1
+	var lowest := Stack.MAX_QUALITY
+	var graded := false
 	for k in req:
 		var need := int(req[k])
-		var from_bag := mini(backpack.count(k), need)
-		if from_bag > 0:
-			backpack.remove(k, from_bag)
-		if need - from_bag > 0:
-			storage.remove(k, need - from_bag)
-	return true
+		var it := content.item(k)
+		for q in range(Stack.MAX_QUALITY, -1, -1):
+			var key := Stack.key(k, q)
+			for inv: Inventory in [backpack, storage]:
+				var n := mini(inv.count(key), need)
+				if n <= 0:
+					continue
+				inv.remove(key, n)
+				need -= n
+				if it != null and it.group != "minerales":
+					graded = true
+					lowest = mini(lowest, q)
+	return lowest if graded else 0
+
+
+## Calidad con la que saldría una receta ahora (sin gastar nada): la más baja de los
+## mejores ingredientes cultivados que se usarían. 0 si faltan ingredientes o solo hay minerales.
+func expected_quality(req: Dictionary) -> int:
+	var lowest := Stack.MAX_QUALITY
+	var graded := false
+	for k in req:
+		var it := content.item(k)
+		if it == null or it.group == "minerales":
+			continue
+		var need := int(req[k])
+		if base_count(k) < need:
+			return 0
+		for q in range(Stack.MAX_QUALITY, -1, -1):
+			var have := backpack.count(Stack.key(k, q)) + storage.count(Stack.key(k, q))
+			if have > 0 and need > 0:
+				graded = true
+				lowest = mini(lowest, q)
+				need -= have
+	return lowest if graded else 0
 
 
 ## Cuántas veces se puede hacer una receta con lo que hay en la mochila y el almacén.
@@ -358,24 +662,26 @@ func max_batches(recipe_id: String) -> int:
 		return 0
 	var n := 1 << 30
 	for k in r.inputs:
-		n = mini(n, (backpack.count(k) + storage.count(k)) / int(r.inputs[k]))
+		n = mini(n, base_count(k) / int(r.inputs[k]))
 	return n
 
 
 ## Arranca una receta "times" veces, con ingredientes de la mochila y del almacén.
-func start_factory(recipe_id: String, times := 1) -> bool:
+## El producto sale con la calidad más baja de los ingredientes, ajustada por el modo.
+func start_factory(recipe_id: String, times := 1, mode := "normal") -> bool:
 	var r := content.recipe(recipe_id)
-	if r == null or times < 1 or factory.is_busy():
+	if r == null or times < 1 or factory.is_busy() or not Factory.MODES.has(mode):
 		return false
 	var req := {}
 	for k in r.inputs:
 		req[k] = int(r.inputs[k]) * times
-	if not take_from_base(req):
+	var quality := take_quality(req)
+	if quality < 0:
 		return false
 	var temp := Inventory.new()
 	for k in req:
 		temp.add(k, req[k])
-	return factory.start(recipe_id, temp, times)
+	return factory.start(recipe_id, temp, times, mode, quality)
 
 
 func hull_repair_cost() -> int:
@@ -417,11 +723,13 @@ func _apply_upgrade(u: UpgradeData) -> void:
 		"max_hull":
 			max_hull = int(u.value)
 			set_hull(max_hull)
+		"jump_range":
+			jump_range_bonus += u.value
 
 
 func to_dict() -> Dictionary:
 	return {
-		"version": 2,
+		"version": 3,
 		"player_name": player_name,
 		"credits": credits,
 		"hull": hull,
@@ -443,6 +751,9 @@ func to_dict() -> Dictionary:
 		"galaxy_seed": galaxy_seed,
 		"recharge_minutes": recharge_minutes,
 		"pirates_down": pirates_down.duplicate(true),
+		"known": known.duplicate(true),
+		"ledger": ledger.duplicate(true),
+		"bought": bought.duplicate(),
 		# Solo si se guardó en pleno salto o remolque: dónde aparecer al cargar.
 		"arrival": arrival if arrival in ["jump", "station"] else "",
 	}
@@ -487,6 +798,27 @@ func load_dict(d: Dictionary) -> void:
 	if not system_id in visited:
 		visited.append(system_id)
 	debt = maxi(int(d.get("debt", 0)), 0)
+	known = {}
+	var kn = d.get("known", {})
+	if kn is Dictionary:
+		for k in kn:
+			if content.station(str(k)) != null and kn[k] is Dictionary:
+				known[str(k)] = {"day": int(kn[k].get("day", 1)), "state": str(kn[k].get("state", ""))}
+	ledger = {}
+	var lg = d.get("ledger", {})
+	if lg is Dictionary:
+		for day in lg:
+			if lg[day] is Dictionary:
+				var row := {}
+				for kind in LEDGER_KINDS:
+					row[kind] = int(lg[day].get(kind, 0))
+				ledger[int(str(day))] = row
+	bought = {}
+	var bg = d.get("bought", {})
+	if bg is Dictionary:
+		for k in bg:
+			if content.item(str(k)) != null and int(bg[k]) > 0:
+				bought[str(k)] = int(bg[k])
 	var arr := str(d.get("arrival", ""))
 	arrival = arr if arr in ["jump", "station"] else ""
 	if d.has("galaxy_seed"):

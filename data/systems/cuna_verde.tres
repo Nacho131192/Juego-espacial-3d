@@ -33,6 +33,9 @@ display_name = "Granero Cuna Verde"
 kind = "agricola"
 owner = "Cooperativa de Cuna"
 position = Vector3(1200, 100, -5200)
+produces = Array[String](["comida"])
+needs = Array[String](["minerales", "piezas"])
+sells_items = Array[String](["semilla_trigo", "queso_algas", "trigo_solar", "pan_estelar", "calabaza_vacio"])
 
 [resource]
 script = ExtResource("3_qjn8u")

@@ -28,6 +28,9 @@ const PLOTS_PER_ROW := 6
 var ui_open := false
 var bar: ActionBar
 var _warning_time := 0.0
+## Distancia máxima a una parcela para usar la acción en bloque (tecla F).
+const BULK_REACH := 14.0
+var _bulk_rng := RandomNumberGenerator.new()
 
 @onready var character = $Character
 @onready var sun: DirectionalLight3D = $Sun
@@ -62,6 +65,25 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not ui_open and not SceneManager.busy and event.is_action_pressed("inventario"):
 		get_viewport().set_input_as_handled()
 		open_transfer(GameState.backpack, "Mochila", GameState.hold, "Bodega de la nave")
+	elif not ui_open and not SceneManager.busy and event.is_action_pressed("accion_en_bloque"):
+		get_viewport().set_input_as_handled()
+		bulk_action()
+
+
+## Tecla F: trabaja todas las parcelas a la vez, si estás junto al huerto.
+func bulk_action() -> void:
+	var near := false
+	for plot: Node3D in get_tree().get_nodes_in_group("plots"):
+		if plot.global_position.distance_to(character.global_position) <= BULK_REACH:
+			near = true
+			break
+	if not near:
+		show_warning("Acércate al huerto para trabajar todas las parcelas a la vez")
+		return
+	var text := GameState.bulk_farm(character.tool, character.selected_seed, _bulk_rng)
+	for plot in get_tree().get_nodes_in_group("plots"):
+		plot.refresh()
+	show_warning(text, 3.0)
 
 
 func _exit_tree() -> void:
@@ -74,6 +96,9 @@ func _process(delta: float) -> void:
 	stats.text = "%s · DÍA %d · %s\nCRÉDITOS  %d\nMOCHILA  %d / %d" % [
 		GameState.player_name, clock.day, clock.time_string(), GameState.credits,
 		GameState.backpack.total(), GameState.backpack.capacity]
+	var ready := GameState.ready_text()
+	if ready != "":
+		stats.text += "\n" + ready
 	bar.show_slots(character.slot_labels(), character.selected_slot())
 	# Luz del día.
 	var d := clock.daylight()

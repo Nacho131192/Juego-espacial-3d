@@ -6,18 +6,21 @@ signal destroyed(points: int, where: Vector3)
 const ExplosionScript := preload("res://scripts/explosion.gd")
 const MESH_VARIANTS := 6
 const OrePickupScript := preload("res://scripts/space/ore_pickup.gd")
-## Probabilidad de que cada fragmento de un asteroide con cristal sea cristal.
-const CRYSTAL_CHANCE := 0.3
+## Probabilidad de que cada fragmento de un asteroide con mineral raro sea de ese mineral.
+const RARE_FRAGMENT_CHANCE := 0.3
 
 # Formas compartidas por todos los asteroides (se generan una sola vez).
 static var _meshes: Array[ArrayMesh] = []
 static var _material: StandardMaterial3D
-static var _crystal_material: StandardMaterial3D
+## Materiales por mineral (se crean la primera vez que hacen falta).
+static var _materials: Dictionary = {}
 
 ## Tamaño del asteroide. Asígnalo antes de añadirlo a la escena.
 @export var radius := 4.0
-## Los asteroides de la zona peligrosa contienen cristal.
-@export var has_crystal := false
+## Mineral que da siempre, mineral raro y si este asteroide lo contiene.
+@export var common_id := "hierro"
+@export var rare_id := "cristal"
+@export var has_rare := false
 
 var health := 3
 var _spin := Vector3.ZERO
@@ -31,8 +34,9 @@ func _ready() -> void:
 	if _meshes.is_empty():
 		_build_meshes()
 	mesh_instance.mesh = _meshes.pick_random()
-	if has_crystal:
-		mesh_instance.material_override = _crystal_material
+	var mat := _material_for(common_id, rare_id if has_rare else "")
+	if mat != null:
+		mesh_instance.material_override = mat
 	mesh_instance.scale = Vector3(randf_range(0.8, 1.2), randf_range(0.7, 1.1), randf_range(0.8, 1.2)) * radius
 	mesh_instance.rotation = Vector3(randf() * TAU, randf() * TAU, randf() * TAU)
 
@@ -67,7 +71,7 @@ func take_damage(amount: int, kind := "combat") -> void:
 func _spawn_ore() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
-	var drops := roll_drops(radius, has_crystal, rng)
+	var drops := roll_drops(radius, common_id, rare_id, has_rare, rng)
 	for id in drops:
 		for i in drops[id]:
 			var ore = OrePickupScript.new()
@@ -78,15 +82,40 @@ func _spawn_ore() -> void:
 			get_parent().add_child(ore)
 
 
-## Fragmentos que suelta un asteroide: ceil(radio) en total.
-static func roll_drops(r: float, crystal: bool, rng: RandomNumberGenerator) -> Dictionary:
-	var result := {"hierro": 0, "cristal": 0}
+## Fragmentos que suelta un asteroide: ceil(radio) en total, del mineral común
+## y, si lo tiene, del raro.
+static func roll_drops(r: float, common: String, rare: String, with_rare: bool, rng: RandomNumberGenerator) -> Dictionary:
+	var result := {}
 	for i in ceili(r):
-		if crystal and rng.randf() < CRYSTAL_CHANCE:
-			result["cristal"] += 1
-		else:
-			result["hierro"] += 1
+		var id := rare if with_rare and rng.randf() < RARE_FRAGMENT_CHANCE else common
+		result[id] = int(result.get(id, 0)) + 1
 	return result
+
+
+## Material de la roca: teñida por su mineral común y con vetas brillantes del raro.
+## null = la roca gris de siempre (hierro sin mineral raro).
+static func _material_for(common: String, rare: String) -> StandardMaterial3D:
+	if common == "hierro" and rare == "":
+		return null
+	var key := common + "|" + rare
+	if _materials.has(key):
+		return _materials[key]
+	var mat := StandardMaterial3D.new()
+	var rock := Color(0.42, 0.38, 0.35)
+	var c: ItemData = GameState.content.item(common)
+	if c != null and common != "hierro":
+		rock = rock.lerp(c.color, 0.45)
+	mat.albedo_color = rock
+	mat.roughness = 0.9
+	var ra: ItemData = GameState.content.item(rare)
+	if ra != null:
+		mat.albedo_color = rock.lerp(ra.color, 0.25)
+		mat.roughness = 0.6
+		mat.emission_enabled = true
+		mat.emission = ra.color
+		mat.emission_energy_multiplier = 0.6
+	_materials[key] = mat
+	return mat
 
 
 ## Deforma una esfera con ruido para obtener rocas con caras planas.
@@ -94,12 +123,6 @@ static func _build_meshes() -> void:
 	_material = StandardMaterial3D.new()
 	_material.albedo_color = Color(0.42, 0.38, 0.35)
 	_material.roughness = 0.95
-	_crystal_material = StandardMaterial3D.new()
-	_crystal_material.albedo_color = Color(0.35, 0.4, 0.5)
-	_crystal_material.roughness = 0.6
-	_crystal_material.emission_enabled = true
-	_crystal_material.emission = Color(0.1, 0.6, 0.9)
-	_crystal_material.emission_energy_multiplier = 0.6
 
 	for i in MESH_VARIANTS:
 		var sphere := SphereMesh.new()

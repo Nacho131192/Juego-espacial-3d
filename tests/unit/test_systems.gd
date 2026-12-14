@@ -60,3 +60,70 @@ func test_sheet_contents():
 	assert_eq(db.system("brasa").belts[1].count, 40)
 	for s: SystemData in db.systems.values():
 		assert_true(s.unique != "" and s.blurb != "", "textos de " + s.id)
+
+
+func test_belt_minerals():
+	var db := _db()
+	assert_eq(db.system("yunque").belts[0].common_id, "cobre")
+	assert_eq(db.system("yunque").belts[0].rare_id, "titanio")
+	assert_eq(db.system("yunque").belts[0].rare_chance, 0.3)
+	assert_eq(db.system("relicario").belts[0].rare_id, "ambar_estelar")
+	assert_eq(db.system("escarcha").belts[0].common_id, "hielo")
+	assert_eq(db.system("umbral").belts[0].common_id, "titanio")
+	assert_eq(db.system("brasa").belts[0].rare_id, "cobre")
+	assert_eq(db.system("brasa").belts[0].rare_chance, 0.25)
+	assert_eq(db.system("brasa").belts[1].rare_chance, 1.0)
+	for s: SystemData in db.systems.values():
+		for b: BeltData in s.belts:
+			assert_true(db.item(b.common_id) != null and db.item(b.rare_id) != null, s.id)
+
+
+func test_station_market_sheets():
+	var db := _db()
+	var cuna := db.station("granero_cuna")
+	assert_eq(cuna.produces, ["comida"])
+	assert_eq(cuna.needs, ["minerales", "piezas"])
+	assert_eq(cuna.sells_items, ["semilla_trigo", "queso_algas", "trigo_solar", "pan_estelar", "calabaza_vacio"])
+	assert_eq(db.station("taller_yunque").sells_items, ["herramientas_forjadas", "placa_metal", "aleacion_titanio"])
+	assert_eq(db.station("puesto_calima").sells_items, ["semilla_raiz", "sal_volcanica", "hierro", "cobre"])
+	assert_eq(db.station("ojo_de_ambar").sells_items, ["semilla_brote", "semilla_calabaza", "semilla_helecho", "conserva_tio"])
+	assert_eq(db.station("taller_yunque").produces, ["piezas"])
+	assert_eq(db.station("taller_yunque").needs, ["comida"])
+	assert_eq(db.station("bastion_ceniza").needs, ["lujo", "energia"])
+	assert_true(db.station("mercado_encrucijada").sells_rumors)
+	assert_false(db.station("ojo_de_ambar").sells_rumors)
+
+
+func test_each_exclusive_sold_only_at_its_origin():
+	var db := _db()
+	for it: ItemData in db.items.values():
+		if it.group != "exclusiva":
+			continue
+		var sellers := []
+		for s: SystemData in db.systems.values():
+			for st: StationData in s.stations:
+				if it.id in st.sells_items:
+					sellers.append(s.id)
+		assert_eq(sellers, [it.exclusive_origin], it.id)
+
+
+func test_every_seed_is_sold_somewhere():
+	var db := _db()
+	for c: CropData in db.crops.values():
+		var found := false
+		for st: StationData in db.stations.values():
+			if c.seed_id in st.sells_items:
+				found = true
+		assert_true(found, c.seed_id)
+
+
+func test_engine_upgrade_sheet():
+	var db := _db()
+	var u := db.upgrade("motor_salto")
+	assert_eq(u.requires, {"aleacion_titanio": 2, "circuitos": 2, "ambar_estelar": 1})
+	assert_eq(u.price, 2500)
+	assert_eq(u.sold_at_kinds, ["industrial"])
+	assert_eq(u.stat, "jump_range")
+	assert_eq(u.value, 4.0)
+	assert_eq(db.upgrades.size(), 4)
+	assert_eq(db.upgrade("bodega_ampliada").sold_at_kinds, [])

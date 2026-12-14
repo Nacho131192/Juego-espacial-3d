@@ -12,6 +12,12 @@ const DEFAULT_STATION := "ojo_de_ambar"
 @onready var undock_button: Button = %UndockButton
 @onready var info: Label = %Info
 
+const TREND_ARROWS := {-1: "▼", 0: "＝", 1: "▲"}
+## Rótulo con el estado del mercado (escasez o excedente).
+var state_label: Label
+## Libro de cuentas: lo ganado hoy y ayer, por actividad.
+var ledger_label: Label
+
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -22,6 +28,14 @@ func _ready() -> void:
 	GameState.passed_out.connect(_on_passed_out)
 	undock_button.pressed.connect(_undock)
 	info.text = "Pulsa H para ver los controles."
+	state_label = Label.new()
+	state_label.add_theme_color_override("font_color", Color(1.0, 0.75, 0.35))
+	state_label.add_theme_font_size_override("font_size", 18)
+	header.add_sibling(state_label)
+	ledger_label = Label.new()
+	ledger_label.add_theme_color_override("font_color", Color(0.7, 0.85, 1.0, 0.85))
+	ledger_label.add_theme_font_size_override("font_size", 15)
+	info.add_sibling(ledger_label)
 	_refresh()
 
 
@@ -64,6 +78,16 @@ func _on_passed_out() -> void:
 
 
 func _refresh() -> void:
+	GameState.learn_station(GameState.trade_station().id)
+	state_label.text = GameState.market.state_text(GameState.trade_station().id)
+	state_label.visible = state_label.text != ""
+	var day := GameState.clock.day
+	var lines: Array[String] = []
+	for d in [day, day - 1]:
+		if GameState.ledger_text(d) != "":
+			lines.append(GameState.ledger_text(d))
+	ledger_label.text = "\n".join(lines)
+	ledger_label.visible = not lines.is_empty()
 	_fill_sell()
 	_fill_buy()
 	_fill_upgrades()
@@ -80,7 +104,10 @@ func _fill_sell() -> void:
 		any = true
 		var it := GameState.content.item(id)
 		var n := GameState.hold.count(id)
-		var row := _row("%s  ×%d" % [it.display_name, n], "%d cr/u" % GameState.market.sell_price(id))
+		var st := GameState.trade_station()
+		var stale := GameState.freshness_text(id, GameState.hold)
+		var row := _row("%s  ×%d%s" % [GameState.content.label(id), n, "  · " + stale if stale != "" else ""],
+			"%d cr/u %s" % [GameState.unit_price(id, GameState.hold), TREND_ARROWS[GameState.market.trend(st, Stack.id_of(id))]])
 		row.add_child(_button("Vender 1", func(): _sell(id, 1)))
 		row.add_child(_button("Vender todo", func(): _sell(id, GameState.hold.count(id))))
 		sell_list.add_child(row)
@@ -97,18 +124,29 @@ func _fill_buy() -> void:
 		row.add_child(_button("Comprar 1", func(): _buy_cells(1)))
 		row.add_child(_button("Comprar 5", func(): _buy_cells(5)))
 		buy_list.add_child(row)
-	for id: String in GameState.content.items:
-		var price := GameState.market.buy_price(id)
-		if price < 0:
-			continue
+	for id: String in GameState.market.goods(GameState.trade_station()):
+		var price := GameState.market.buy_price(GameState.trade_station(), id)
 		var it := GameState.content.item(id)
 		var crop := GameState.content.crop_for_seed(id)
-		var days := " · %d días" % crop.days_to_grow if crop else ""
-		var row := _row(it.display_name + days, "%d cr" % price)
-		row.add_child(_button("Comprar 1", func(): _buy(id, 1)))
-		row.add_child(_button("Comprar 10", func(): _buy(id, 10)))
+		var extra := " · %d días" % crop.days_to_grow if crop else ""
+		var stock := GameState.market.stock_left(GameState.trade_station(), id)
+		if stock > 0:
+			extra += " · solo se vende aquí, vale más lejos · quedan %d" % stock
+		elif stock == 0:
+			extra += " · solo se vende aquí"
+		var row := _row(it.display_name + extra, "%d cr" % price if price >= 0 else "agotado hoy")
+		for n in [1, 10]:
+			var b := _button("Comprar %d" % n, func(): _buy(id, n))
+			b.disabled = price < 0
+			row.add_child(b)
 		buy_list.add_child(row)
-	buy_list.add_child(_note("Las semillas van a la bodega de tu nave."))
+	if st and st.sells_rumors:
+		var rumors := _row("Rumores del mercado: qué compran y venden en otros 3 sistemas", "%d cr" % GameState.RUMOR_PRICE)
+		var rb := _button("Comprar", _buy_rumors)
+		rb.disabled = GameState.credits < GameState.RUMOR_PRICE
+		rumors.add_child(rb)
+		buy_list.add_child(rumors)
+	buy_list.add_child(_note("Lo que compras va a la bodega de tu nave."))
 
 
 func _fill_upgrades() -> void:
@@ -120,12 +158,19 @@ func _fill_upgrades() -> void:
 	rb.disabled = GameState.hull >= GameState.max_hull or GameState.credits < GameState.HULL_REPAIR_PER_POINT
 	repair.add_child(rb)
 	upgrade_list.add_child(repair)
-	for id: String in GameState.content.upgrades:
-		var u := GameState.content.upgrade(id)
+	var for_sale := GameState.upgrades_for_sale()
+	for id: String in for_sale:
+		var u: UpgradeData = for_sale[id]
 		var owned := id in GameState.upgrades
-		var row := _row("%s — %s" % [u.display_name, u.description], "INSTALADA" if owned else "%d cr" % u.price)
+		var needs := []
+		for k in u.requires:
+			needs.append("%d× %s (llevas %d)" % [int(u.requires[k]), GameState.content.label(k), GameState.hold_count(k)])
+		var title := "%s — %s" % [u.display_name, u.description]
+		if not needs.is_empty():
+			title += "\nMateriales en la bodega: " + ", ".join(needs)
+		var row := _row(title, "INSTALADA" if owned else "%d cr" % u.price)
 		var b := _button("Comprar", func(): _buy_upgrade(id))
-		b.disabled = owned or GameState.credits < u.price
+		b.disabled = owned or GameState.credits < u.price or not GameState.hold_has(u.requires)
 		row.add_child(b)
 		upgrade_list.add_child(row)
 
@@ -155,6 +200,15 @@ func _buy_cells(qty: int) -> void:
 		info.text = "Células compradas."
 	else:
 		info.text = "No tienes créditos o espacio en la bodega suficiente."
+	_refresh()
+
+
+func _buy_rumors() -> void:
+	var names := GameState.buy_rumors()
+	if names.is_empty():
+		info.text = "No tienes créditos suficientes."
+	else:
+		info.text = "Te cuentan cómo está el mercado en %s. Míralo en el mapa (M)." % ", ".join(names)
 	_refresh()
 
 

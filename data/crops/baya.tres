@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CropData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/crop_data.gd" id="1_uev7t"]
+
+[resource]
+script = ExtResource("1_uev7t")
+id = "baya"
+seed_id = "semilla_baya"
+harvest_id = "baya_escarcha"
+days_to_grow = 4
+regrows = true
+regrow_days = 2

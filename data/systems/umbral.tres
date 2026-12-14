@@ -10,7 +10,9 @@ script = ExtResource("1_xagxw")
 display_name = "Restos del Borde"
 center = Vector3(4000, 0, -6000)
 count = 120
-crystal_chance = 0.6
+common_id = "titanio"
+rare_id = "fluorita_vacio"
+rare_chance = 0.6
 
 [sub_resource type="Resource" id="Resource_ctvlt"]
 script = ExtResource("2_birmy")

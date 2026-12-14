@@ -12,7 +12,8 @@ kind = "anillo"
 center = Vector3(0, 0, -7000)
 size = Vector3(2200, 120, 1600)
 count = 80
-crystal_chance = 0.5
+common_id = "hielo"
+rare_chance = 0.5
 
 [sub_resource type="Resource" id="Resource_ntt6u"]
 script = ExtResource("2_8e51s")
@@ -39,6 +40,8 @@ display_name = "Invernadero Albor"
 kind = "cientifica"
 owner = "Instituto de Escarcha"
 position = Vector3(1800, 200, -5400)
+needs = Array[String](["energia", "piezas"])
+sells_items = Array[String](["semilla_baya", "licor_hielo"])
 
 [resource]
 script = ExtResource("3_6a306")

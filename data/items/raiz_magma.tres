@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_qhu76"]
+
+[resource]
+script = ExtResource("1_qhu76")
+id = "raiz_magma"
+display_name = "Raíz de magma"
+base_price = 90
+category = "cultivo"
+group = "comida"

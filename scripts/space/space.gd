@@ -12,6 +12,8 @@ const DANGER_CENTER := Vector3(1500, 0, 1200)
 const DANGER_RADIUS := 350.0
 const DANGER_COUNT := 40
 const PIRATE_COUNT := 4
+## Parte de los asteroides del cinturón que llevan cobre.
+const BELT_COPPER_CHANCE := 0.25
 
 @onready var asteroids: Node3D = $Asteroids
 @onready var enemies: Node3D = $Enemies
@@ -50,17 +52,18 @@ func build_content() -> void:
 	for i in BELT_COUNT:
 		var p := BELT_CENTER + Vector3(randf_range(-0.5, 0.5) * BELT_SIZE.x,
 			randf_range(-0.5, 0.5) * BELT_SIZE.y, randf_range(-0.5, 0.5) * BELT_SIZE.z)
-		_add_asteroid(p, false)
+		_add_asteroid(p, "cobre", randf() < BELT_COPPER_CHANCE)
 	for i in DANGER_COUNT:
 		var dir := Vector3(randfn(0, 1), randfn(0, 0.4), randfn(0, 1)).normalized()
-		_add_asteroid(DANGER_CENTER + dir * randf_range(30.0, DANGER_RADIUS), true)
+		_add_asteroid(DANGER_CENTER + dir * randf_range(30.0, DANGER_RADIUS), "cristal", true)
 	_spawn_pirates()
 
 
-func _add_asteroid(pos: Vector3, crystal: bool) -> void:
+func _add_asteroid(pos: Vector3, rare: String, with_rare: bool) -> void:
 	var a = AsteroidScene.instantiate()
 	a.radius = randf_range(2.0, 6.0) if randf() < 0.85 else randf_range(8.0, 14.0)
-	a.has_crystal = crystal
+	a.rare_id = rare
+	a.has_rare = with_rare
 	a.position = pos
 	asteroids.add_child(a)
 

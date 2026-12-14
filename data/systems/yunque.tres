@@ -10,7 +10,9 @@ script = ExtResource("1_ty4w4")
 display_name = "Cinturón del Yunque"
 center = Vector3(2000, 0, -8000)
 count = 100
-crystal_chance = 0.3
+common_id = "cobre"
+rare_id = "titanio"
+rare_chance = 0.3
 
 [sub_resource type="Resource" id="Resource_wvc8a"]
 script = ExtResource("2_wd61l")
@@ -37,6 +39,9 @@ kind = "industrial"
 owner = "Gremio de Forjadores"
 position = Vector3(-3800, 150, -2600)
 sells_cells = true
+produces = Array[String](["piezas"])
+needs = Array[String](["comida"])
+sells_items = Array[String](["herramientas_forjadas", "placa_metal", "aleacion_titanio"])
 
 [resource]
 script = ExtResource("3_vruav")

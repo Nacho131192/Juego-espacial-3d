@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_d2n0t"]
+
+[resource]
+script = ExtResource("1_d2n0t")
+id = "perfume_nebulosa"
+display_name = "Perfume de nebulosa"
+base_price = 520
+category = "producto"
+group = "lujo"

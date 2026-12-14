@@ -8,6 +8,8 @@ extends CanvasLayer
 
 var player: Node
 var bar: ActionBar
+## Lo que hay terminado en tu base (parcelas, fábrica), debajo de la barra del casco.
+var ready_label: Label
 var _prompt := ""
 var _warning_time := 0.0
 
@@ -16,6 +18,12 @@ func _ready() -> void:
 	add_to_group("space_hud")
 	bar = ActionBar.new()
 	add_child(bar)
+	ready_label = Label.new()
+	ready_label.position = Vector2(24, 164)
+	ready_label.add_theme_color_override("font_color", Color(0.7, 1.0, 0.7))
+	ready_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	ready_label.add_theme_font_size_override("font_size", 17)
+	add_child(ready_label)
 
 
 func _process(delta: float) -> void:
@@ -26,6 +34,8 @@ func _process(delta: float) -> void:
 		text += "   DEUDA %d" % GameState.debt
 	text += "\nBODEGA  %d / %d   CÉLULAS %d" % [GameState.hold.total(), GameState.hold.capacity, GameState.cells()]
 	stats.text = text
+	var ready := GameState.ready_text()
+	ready_label.text = "EN TU BASE · " + ready if ready != "" else ""
 	var slot: int = player.slot if player else 0
 	bar.show_slots(["Láser combate", "Láser minero", "Dormir"], slot)
 	hull_bar.max_value = GameState.max_hull

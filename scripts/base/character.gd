@@ -7,13 +7,13 @@ const WALK_SPEED := 5.0
 const RUN_SPEED := 8.0
 const GRAVITY := 9.8
 const JUMP_SPEED := 4.5
-const TOOLS := ["hoe", "water", "seed"]
+const TOOLS := ["hoe", "water", "seed", "fertilizer"]
 const REACH := 2.6
 const MOUSE_SENS := 0.005
-const TOOL_NAMES := {"hoe": "Azada", "water": "Regadera", "seed": "Semillas"}
+const TOOL_NAMES := {"hoe": "Azada", "water": "Regadera", "seed": "Semillas", "fertilizer": "Abono"}
 
 var controls_enabled := true
-## "hoe", "water" o "seed".
+## "hoe", "water", "seed" o "fertilizer".
 var tool := "hoe"
 var selected_seed := ""
 
@@ -71,6 +71,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_cycle_seed()
 		tool = "seed"
 		_update_seed()
+	elif event.is_action_pressed("herramienta_4"):
+		tool = "fertilizer"
 
 
 func _end_drag() -> void:
@@ -146,7 +148,8 @@ func slot_labels() -> Array:
 	if selected_seed != "" and GameState.backpack.count(selected_seed) > 0:
 		var seed_name: String = GameState.content.item(selected_seed).display_name.trim_prefix("Semilla de ")
 		seeds = "Semillas: %s ×%d" % [seed_name, GameState.backpack.count(selected_seed)]
-	return [TOOL_NAMES["hoe"], TOOL_NAMES["water"], seeds]
+	return [TOOL_NAMES["hoe"], TOOL_NAMES["water"], seeds,
+		"Abono ×%d" % GameState.backpack.count(Farm.FERTILIZER_ID)]
 
 
 func _step_tool(step: int) -> void:

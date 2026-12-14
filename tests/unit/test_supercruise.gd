@@ -35,6 +35,7 @@ func test_controls_exist():
 func _open_cuna() -> Node:
 	var tree := Engine.get_main_loop() as SceneTree
 	GameState.new_game("Test")
+	GameState.hold.clear()
 	GameState.running = false
 	GameState.flags["help_seen_space"] = true
 	GameState.system_id = "cuna_verde"
@@ -135,6 +136,7 @@ func test_system_panel_lists_destinations():
 func test_supercruise_works_right_after_undocking():
 	var tree := Engine.get_main_loop() as SceneTree
 	GameState.new_game("Test")
+	GameState.hold.clear()
 	GameState.running = false
 	GameState.flags["help_seen_space"] = true
 	GameState.system_id = "cuna_verde"

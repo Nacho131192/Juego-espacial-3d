@@ -1,9 +1,9 @@
 [gd_resource type="Resource" script_class="ItemData" format=3]
 
-[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_s"]
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_0y433"]
 
 [resource]
-script = ExtResource("1_s")
+script = ExtResource("1_0y433")
 id = "semilla_helecho"
 display_name = "Semilla de helecho de plasma"
 base_price = 70

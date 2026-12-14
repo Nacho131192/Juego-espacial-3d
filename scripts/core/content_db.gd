@@ -8,6 +8,8 @@ var recipes: Dictionary = {}
 var upgrades: Dictionary = {}
 var systems: Dictionary = {}
 var stations: Dictionary = {}
+## id de estación → id de su sistema.
+var station_systems: Dictionary = {}
 
 
 func load_all(root := "res://data") -> void:
@@ -17,13 +19,16 @@ func load_all(root := "res://data") -> void:
 	upgrades = _load_dir(root + "/upgrades")
 	systems = _load_dir(root + "/systems")
 	stations = {}
+	station_systems = {}
 	for s: SystemData in systems.values():
 		for st: StationData in s.stations:
 			stations[st.id] = st
+			station_systems[st.id] = s.id
 
 
+## Ficha de un objeto. Acepta claves con calidad ("pan_estelar#2").
 func item(id: String) -> ItemData:
-	return items.get(id)
+	return items.get(Stack.id_of(id))
 
 
 func crop(id: String) -> CropData:
@@ -38,12 +43,25 @@ func upgrade(id: String) -> UpgradeData:
 	return upgrades.get(id)
 
 
+## Nombre para mostrar de un objeto del inventario.
+func label(key: String) -> String:
+	var it := item(key)
+	if it == null:
+		return key
+	var q := Stack.quality_of(key)
+	return it.display_name if q == 0 else "%s (%s)" % [it.display_name, Stack.QUALITY_NAMES[q]]
+
+
 func system(id: String) -> SystemData:
 	return systems.get(id)
 
 
 func station(id: String) -> StationData:
 	return stations.get(id)
+
+
+func station_system(station_id: String) -> String:
+	return station_systems.get(station_id, "")
 
 
 func crop_for_seed(seed_id: String) -> CropData:

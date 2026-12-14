@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/recipe_data.gd" id="1_6qlxd"]
+
+[resource]
+script = ExtResource("1_6qlxd")
+id = "perfume"
+display_name = "Perfume de nebulosa"
+inputs = {
+"flor_nebulosa": 2,
+"fluorita_vacio": 1
+}
+output_id = "perfume_nebulosa"
+minutes = 180

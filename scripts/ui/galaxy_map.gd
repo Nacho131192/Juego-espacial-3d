@@ -94,10 +94,9 @@ static func system_info(id: String) -> String:
 	lines.append("%d %s: %s" % [s.planets.size(), "planeta" if s.planets.size() == 1 else "planetas", ", ".join(kinds)])
 	var minerals: Array[String] = []
 	for b: BeltData in s.belts:
-		if b.crystal_chance < 1.0 and not "hierro" in minerals:
-			minerals.append("hierro")
-		if b.crystal_chance > 0.0 and not "cristal" in minerals:
-			minerals.append("cristal")
+		for m in belt_minerals(b):
+			if not m in minerals:
+				minerals.append(m)
 	if s.belts.is_empty():
 		lines.append("Sin cinturones de asteroides")
 	else:
@@ -119,10 +118,58 @@ static func system_info(id: String) -> String:
 		lines.append(DANGER_TEXT[clampi(s.danger, 0, 3)].capitalize())
 		if GameState.galaxy.can_recharge(id):
 			lines.append("Recarga gratis junto a la estrella")
+	var market_lines := known_market_lines(s)
+	if not market_lines.is_empty():
+		lines.append("")
+		lines.append_array(market_lines)
 	if id != GameState.system_id:
 		lines.append("")
 		lines.append("Distancia: %.1f al" % GameState.galaxy.distance(GameState.system_id, id))
 	return "\n".join(lines)
+
+
+## Lo que sabes del mercado de las estaciones del sistema (por visitarlas o por rumores).
+static func known_market_lines(s: SystemData) -> Array[String]:
+	var out: Array[String] = []
+	for st: StationData in s.stations:
+		if not GameState.known.has(st.id):
+			continue
+		var k: Dictionary = GameState.known[st.id]
+		var parts: Array[String] = []
+		if not st.needs.is_empty():
+			parts.append("compra caro: " + ", ".join(st.needs.map(_group_name)))
+		if not st.produces.is_empty():
+			parts.append("vende barato: " + ", ".join(st.produces.map(_group_name)))
+		if parts.is_empty():
+			parts.append("precios normales")
+		var line := "Mercado de %s · %s" % [st.display_name, "; ".join(parts)]
+		if str(k.state) != "":
+			line += ". " + str(k.state)
+		out.append("%s (visto el día %d)" % [line, int(k.day)])
+	return out
+
+
+static func _group_name(g: String) -> String:
+	return Market.GROUP_TEXT.get(g, g)
+
+
+## Nombres de los minerales que puede dar un cinturón.
+static func belt_minerals(b: BeltData) -> Array[String]:
+	var out: Array[String] = []
+	var ids: Array[String] = []
+	if b.rare_chance < 1.0:
+		ids.append(b.common_id)
+	if b.rare_chance > 0.0:
+		ids.append(b.rare_id)
+	for id in ids:
+		var it: ItemData = GameState.content.item(id)
+		out.append(mineral_name(it.display_name if it else id))
+	return out
+
+
+## "Mineral de hierro" → "hierro": nombre corto en minúsculas.
+static func mineral_name(display: String) -> String:
+	return display.to_lower().trim_prefix("mineral de ")
 
 
 ## Aviso rojo si, tras saltar, te quedarías sin forma de conseguir células.

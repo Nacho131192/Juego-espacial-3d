@@ -61,7 +61,8 @@ func _fill(box: VBoxContainer, from: Inventory, to: Inventory) -> void:
 	for id: String in ids:
 		var it := GameState.content.item(id)
 		var b := Button.new()
-		b.text = "%s  ×%d" % [it.display_name if it else id, from.count(id)]
+		var stale := GameState.freshness_text(id, from)
+		b.text = "%s  ×%d%s" % [GameState.content.label(id), from.count(id), "  · " + stale if stale != "" else ""]
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.pressed.connect(func(): _move(id, from, to))
 		box.add_child(b)
@@ -69,7 +70,5 @@ func _fill(box: VBoxContainer, from: Inventory, to: Inventory) -> void:
 
 func _move(id: String, from: Inventory, to: Inventory) -> void:
 	var qty := from.count(id) if Input.is_key_pressed(KEY_SHIFT) else 1
-	var moved := to.add(id, mini(qty, from.count(id)))
-	if moved > 0:
-		from.remove(id, moved)
+	from.move(id, qty, to)
 	_refresh()

@@ -2,6 +2,7 @@ extends "res://scripts/ui/modal_panel.gd"
 ## Panel del sistema (tecla N): qué hay aquí y a dónde ir en supercrucero.
 ## El juego sigue corriendo mientras está abierto.
 
+const GalaxyMap := preload("res://scripts/ui/galaxy_map.gd")
 const DANGER_TEXT := ["Sin piratas", "Peligro bajo", "Peligro medio", "Peligro alto"]
 const KIND_TEXT := {
 	"comercial": "comercial", "agricola": "agrícola", "industrial": "industrial",
@@ -60,11 +61,7 @@ func summary_text() -> String:
 
 
 static func minerals_text(b: BeltData) -> String:
-	if b.crystal_chance >= 1.0:
-		return "cristal"
-	if b.crystal_chance > 0.0:
-		return "hierro y cristal"
-	return "hierro"
+	return " y ".join(GalaxyMap.belt_minerals(b))
 
 
 func destination_count() -> int:

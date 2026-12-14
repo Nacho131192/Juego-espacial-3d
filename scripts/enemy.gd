@@ -122,6 +122,6 @@ func take_damage(amount: int, _kind := "combat") -> void:
 		boom.size = 3.5
 		boom.position = global_position
 		get_parent().add_child(boom)
-		GameState.add_credits(bounty)
+		GameState.add_income("piratas", bounty)
 		destroyed.emit(points, global_position)
 		queue_free()

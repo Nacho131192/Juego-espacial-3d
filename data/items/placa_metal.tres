@@ -1,10 +1,11 @@
 [gd_resource type="Resource" script_class="ItemData" format=3]
 
-[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_s"]
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="1_hic2k"]
 
 [resource]
-script = ExtResource("1_s")
+script = ExtResource("1_hic2k")
 id = "placa_metal"
 display_name = "Placa de metal"
 base_price = 40
 category = "producto"
+group = "piezas"
