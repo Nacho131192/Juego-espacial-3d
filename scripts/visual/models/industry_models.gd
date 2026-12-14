@@ -1263,7 +1263,7 @@ static func conveyor(points: Array) -> Node3D:
 			m.tube(xf * Vector3(-0.52, 0.12, lz), xf * Vector3(0.52, 0.12, lz), 0.02, METAL_DARK, 6)
 			m.tube(xf * Vector3(-0.5, 0.06, lz), xf * Vector3(0.5, 0.3, lz), 0.012, METAL_BAND, 5)
 		# Rodillos con ejes.
-		var nr := maxi(int(L / 0.19), 2)
+		var nr := maxi(int(L / float(MeshKit.pick(0.4, 0.25, 0.19))), 2)
 		for j in nr:
 			var rz := (j + 0.5) * L / nr
 			m.tube(xf * Vector3(-0.53, 0.44, rz), xf * Vector3(0.53, 0.44, rz), 0.062, m.vary(METAL, 0.03), 12, 0.012)
@@ -1271,7 +1271,7 @@ static func conveyor(points: Array) -> Node3D:
 				for s: float in [-1.0, 1.0]:
 					m.tube(xf * Vector3(s * 0.53, 0.44, rz), xf * Vector3(s * 0.615, 0.44, rz), 0.018, BOLT, 6)
 		# Banda por tramos (lona con listones) y retorno.
-		var nb := maxi(int(L / 0.16), 2)
+		var nb := maxi(int(L / float(MeshKit.pick(0.5, 0.25, 0.16))), 2)
 		for j in nb:
 			var bz := (j + 0.5) * L / nb
 			k.mate.rbox(xf * _at(Vector3(0, 0.526, bz)), Vector3(1.0, 0.045, L / nb - 0.006), 0.012, k.mate.vary(belt, 0.015), 1)
@@ -1330,6 +1330,8 @@ static func conveyor(points: Array) -> Node3D:
 static func solar_array(rows := 2, cols := 4) -> Node3D:
 	var k := ModelKit.new()
 	var m: MeshKit = k.metal
+	var ncx := int(MeshKit.pick(2, 4, 4))
+	var ncz := int(MeshKit.pick(2, 3, 3))
 	for r in rows:
 		for c in cols:
 			var p := Vector3(c * 2.3, 0, r * 2.6)
@@ -1371,11 +1373,11 @@ static func solar_array(rows := 2, cols := 4) -> Node3D:
 			m.rbox(tilt * _at(Vector3(0, 0.045, 0)), Vector3(1.94, 0.035, 0.035), 0.008, METAL, 1)
 			for half in 2:
 				for row in 2:
-					for cx in 4:
-						for cz in 3:
-							var px := (-0.97 + 0.02 if half == 0 else 0.02) + (cx + 0.5) * 0.2375
-							var pz := (-0.825 + 0.02 if row == 0 else 0.02) + (cz + 0.5) * 0.268
-							m.rbox(tilt * _at(Vector3(px, 0.04, pz)), Vector3(0.222, 0.02, 0.252), 0.008, m.vary(BaseModels.SOLAR, 0.03), 1)
+					for cx in ncx:
+						for cz in ncz:
+							var px := (-0.97 + 0.02 if half == 0 else 0.02) + (cx + 0.5) * 0.95 / ncx
+							var pz := (-0.825 + 0.02 if row == 0 else 0.02) + (cz + 0.5) * 0.804 / ncz
+							m.rbox(tilt * _at(Vector3(px, 0.04, pz)), Vector3(0.95 / ncx - 0.0155, 0.02, 0.804 / ncz - 0.016), 0.008, m.vary(BaseModels.SOLAR, 0.03), 1)
 			if MeshKit.medium():
 				for half in 2:
 					for cx in 4:
