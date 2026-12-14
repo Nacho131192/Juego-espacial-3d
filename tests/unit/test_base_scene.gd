@@ -112,3 +112,49 @@ func test_plot_shows_crop_models():
 	assert_false(plot0.ready_marker.visible)
 	base.free()
 	await tree.process_frame
+
+
+func test_hud_bar_has_tool_icons() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var base = await _open()
+	await tree.process_frame
+	assert_eq(base.bar.icons, ["azada", "regadera", "semilla", "abono"])
+	assert_eq(base.bar.get_child_count(), 4)
+	base.free()
+	await tree.process_frame
+
+
+func test_hud_ready_plate_shows_ready_plots() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var base = await _open()
+	await tree.process_frame
+	assert_false(base.ready_plate.visible, "sin nada listo no se ve")
+	GameState.backpack.add("semilla_brote", 1)
+	GameState.farm.till(0)
+	GameState.farm.plant(0, "semilla_brote", GameState.backpack)
+	for d in 10:
+		GameState.farm.advance_day()
+	await tree.process_frame
+	assert_true(base.ready_plate.visible, "con una parcela lista se ve")
+	assert_eq(base.ready_label.text, "Listo: 1 parcela")
+	base.free()
+	await tree.process_frame
+
+
+func test_hud_plates_do_not_overlap_at_1280x720() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var old_size := tree.root.size
+	tree.root.size = Vector2i(1280, 720)
+	var base = await _open()
+	await tree.process_frame
+	await tree.process_frame
+	var status: Rect2 = base.status_plate.get_global_rect()
+	var bar: Rect2 = base.bar.get_global_rect()
+	var screen := Rect2(Vector2.ZERO, Vector2(1280, 720))
+	assert_false(status.intersects(bar), "estado %s y barra %s se pisan" % [status, bar])
+	assert_true(screen.encloses(status), "estado fuera: %s" % status)
+	assert_true(screen.encloses(bar), "barra fuera: %s" % bar)
+	assert_false(base.key_chips.get_global_rect().intersects(bar), "chips de teclas y barra se pisan")
+	base.free()
+	await tree.process_frame
+	tree.root.size = old_size

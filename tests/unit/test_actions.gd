@@ -246,7 +246,8 @@ func test_bulk_key_needs_to_be_near_the_farm():
 	assert_eq(GameState.farm.plots[0].state, Farm.PlotState.TILLED)
 	assert_true("Labradas 6 parcelas" in base.warning_label.text, base.warning_label.text)
 	await (Engine.get_main_loop() as SceneTree).process_frame
-	assert_false("Listo" in base.stats.text)
+	assert_false("Listo" in base.ready_label.text)
+	assert_false(base.ready_plate.visible)
 	base.free()
 	await (Engine.get_main_loop() as SceneTree).process_frame
 

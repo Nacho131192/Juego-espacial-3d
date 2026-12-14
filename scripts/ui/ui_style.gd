@@ -169,7 +169,9 @@ static func key_chip(text: String, accent := false) -> PanelContainer:
 	s.content_margin_top = 2
 	s.content_margin_bottom = 2
 	p.add_theme_stylebox_override("panel", s)
-	p.add_child(label(text, 14, Color("#1A0E06") if accent else TEXT, true))
+	var l := label(text, 14, Color("#1A0E06") if accent else TEXT, true)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	p.add_child(l)
 	return p
 
 
@@ -190,6 +192,16 @@ static func info_chip(caption: String, value: String, value_color := TEXT) -> Pa
 	v.name = "Value"
 	row.add_child(v)
 	return p
+
+
+## Cifra con punto de millares («3.249»).
+static func thousands(n: int) -> String:
+	var s := str(absi(n))
+	var out := ""
+	while s.length() > 3:
+		out = "." + s.right(3) + out
+		s = s.left(s.length() - 3)
+	return ("-" if n < 0 else "") + s + out
 
 
 static func icon(name: String) -> Texture2D:

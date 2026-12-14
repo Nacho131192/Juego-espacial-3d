@@ -37,9 +37,20 @@ var _bulk_rng := RandomNumberGenerator.new()
 @onready var sun: DirectionalLight3D = $Sun
 @onready var environment: Environment = $WorldEnvironment.environment
 @onready var farm_root: Node3D = $Farm
-@onready var stats: Label = $HUD/Stats
-@onready var prompt_label: Label = $HUD/Prompt
-@onready var warning_label: Label = $HUD/Warning
+## HUD en estilo C (se monta en _build_hud).
+var status_plate: PanelContainer
+var stats: Label
+var day_bar: UiStyle.FillBar
+var name_label: Label
+var credits_label: Label
+var backpack_label: Label
+var ready_plate: PanelContainer
+var ready_label: Label
+var action_chip: PanelContainer
+var prompt_label: Label
+var warning_plate: PanelContainer
+var warning_label: Label
+var key_chips: Control
 
 
 func _ready() -> void:
@@ -54,9 +65,8 @@ func _ready() -> void:
 		plot.index = i
 		plot.position = Vector3((i % PLOTS_PER_ROW) * PLOT_SPACING, 0, (i / PLOTS_PER_ROW) * PLOT_SPACING)
 		farm_root.add_child(plot)
-	bar = ActionBar.new()
-	$HUD.add_child(bar)
-	character.prompt_changed.connect(func(t: String): prompt_label.text = t)
+	_build_hud()
+	character.prompt_changed.connect(func(t: String): HudKit.set_action(action_chip, t))
 	if not GameState.flags.get("intro_seen", false):
 		_show_intro.call_deferred()
 	else:
@@ -130,15 +140,86 @@ func _exit_tree() -> void:
 		GameState.location_provider = Callable()
 
 
+## Placas de la maqueta 02: estado arriba a la izquierda, «Listo» debajo, aviso arriba
+## en el centro, chip de acción, barra de herramientas y chips de teclas.
+func _build_hud() -> void:
+	var hud := $HUD
+	status_plate = HudKit.plate()
+	status_plate.position = Vector2(28, 24)
+	status_plate.custom_minimum_size.x = 300
+	hud.add_child(status_plate)
+	var box := HudKit.content(status_plate)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 18)
+	box.add_child(top)
+	stats = UiStyle.label("", 20, UiStyle.TEXT, true)
+	stats.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(stats)
+	name_label = UiStyle.label(GameState.player_name, 14, UiStyle.LABEL)
+	top.add_child(name_label)
+	day_bar = UiStyle.bar(0.0, UiStyle.ORANGE, 6) as UiStyle.FillBar
+	box.add_child(day_bar)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	box.add_child(row)
+	credits_label = HudKit.stat(row, "Créditos", UiStyle.PEACH)
+	backpack_label = HudKit.stat(row, "Mochila")
+
+	ready_plate = PanelContainer.new()
+	ready_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var rs := UiStyle.accent_plate(Color(UiStyle.WARM, 0.92), UiStyle.GREEN, SIDE_LEFT, 8)
+	rs.content_margin_left = 16
+	rs.content_margin_right = 16
+	ready_plate.add_theme_stylebox_override("panel", rs)
+	hud.add_child(ready_plate)
+	var rrow := HBoxContainer.new()
+	rrow.add_theme_constant_override("separation", 10)
+	ready_plate.add_child(rrow)
+	rrow.add_child(UiStyle.icon_rect("listo", UiStyle.GREEN, 20))
+	ready_label = UiStyle.label("", 15)
+	ready_label.add_theme_font_override("font", UiStyle.font(600))
+	rrow.add_child(ready_label)
+	ready_plate.visible = false
+
+	warning_plate = HudKit.warning_plate()
+	warning_label = warning_plate.get_child(0) as Label
+	warning_plate.visible = false
+	hud.add_child(warning_plate)
+	action_chip = HudKit.action_chip(0.62)
+	prompt_label = action_chip.get_child(0).get_node("Text") as Label
+	action_chip.visible = false
+	hud.add_child(action_chip)
+	bar = ActionBar.new()
+	hud.add_child(bar)
+	key_chips = HudKit.key_row([["F", "todo el huerto"], ["TAB", "bodega"], ["H", "controles"]])
+	hud.add_child(key_chips)
+
+
+## Nombres cortos, iconos y cantidades de la barra de herramientas.
+func _update_bar() -> void:
+	var seed_id: String = character.selected_seed
+	var seed_count := GameState.backpack.count(seed_id) if seed_id != "" else 0
+	var seed_name := "Semillas"
+	if seed_count > 0:
+		var n: String = GameState.content.item(seed_id).display_name.trim_prefix("Semilla de ")
+		seed_name = n.left(1).to_upper() + n.substr(1)
+	bar.set_icons(["azada", "regadera", "semilla", "abono"] as Array[String],
+		[0, 0, seed_count, GameState.backpack.count(Farm.FERTILIZER_ID)] as Array[int],
+		[Color.WHITE, UiStyle.BLUE, UiStyle.GREEN, Color("#C9A27A")] as Array[Color])
+	bar.show_slots(["Azada", "Regadera", seed_name, "Abono"], character.selected_slot())
+
+
 func _process(delta: float) -> void:
 	var clock := GameState.clock
-	stats.text = "%s · DÍA %d · %s\nCRÉDITOS  %d\nMOCHILA  %d / %d" % [
-		GameState.player_name, clock.day, clock.time_string(), GameState.credits,
-		GameState.backpack.total(), GameState.backpack.capacity]
+	stats.text = "Día %d · %s" % [clock.day, clock.time_string()]
+	day_bar.fraction = (clock.minute_of_day - GameClock.DAY_START) / float(GameClock.DAY_LENGTH)
+	credits_label.text = UiStyle.thousands(GameState.credits)
+	backpack_label.text = "%d / %d" % [GameState.backpack.total(), GameState.backpack.capacity]
 	var ready := GameState.ready_text()
-	if ready != "":
-		stats.text += "\n" + ready
-	bar.show_slots(character.slot_labels(), character.selected_slot())
+	ready_label.text = ready
+	ready_plate.visible = ready != ""
+	ready_plate.position = status_plate.position + Vector2(0, status_plate.size.y + 10)
+	_update_bar()
 	# Luz del día: clara casi todo el día; más baja y cálida al amanecer y al anochecer, nunca a oscuras.
 	var d := clock.daylight()
 	sun.light_energy = lerpf(0.5, 1.25, d)
@@ -147,10 +228,13 @@ func _process(delta: float) -> void:
 	_warning_time -= delta
 	if _warning_time <= 0.0:
 		warning_label.text = ""
+	warning_plate.visible = warning_label.text != ""
 
 
 func show_warning(text: String, seconds := 2.0) -> void:
 	warning_label.text = text
+	warning_plate.visible = text != ""
+	warning_plate.reset_size()
 	_warning_time = seconds
 
 
