@@ -1,6 +1,6 @@
 # Diseño: Etapa 2, parte 3. Encargos
 
-Fecha: 2026-12-14 · Estado: **borrador, pendiente de aprobación del autor.**
+Fecha: 2026-12-14 · Estado: **aprobado por el autor (2026-12-14).**
 
 Se lee junto al [diseño de la Etapa 2](2026-12-13-etapa-2-galaxia-design.md) (apartado 8, que fija los diez tipos), el [diseño general](2026-12-12-juego-espacial-design.md), la [guía de estilo](2026-12-14-guia-de-estilo.md) y la [hoja de equilibrado](../../equilibrado.md).
 
