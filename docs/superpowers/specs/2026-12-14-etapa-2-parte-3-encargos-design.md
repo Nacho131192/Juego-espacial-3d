@@ -65,17 +65,17 @@ Con esta parte termina la Etapa 2.
 ### 5.2 bis Requisitos de nave **(autor)**
 - Cualquier nave puede hacer cualquier encargo **si cumple los requisitos de su tipo**. Hoy solo tienes una nave; cuando haya varias, la regla sirve igual.
 - Cada oferta muestra sus requisitos y si tu nave los cumple (en verde o en rojo). Si falta alguno, el botón de aceptar se desactiva y dice cuál: «Necesitas 2 plazas de pasajero libres».
-- Requisitos por tipo **(Claude)**:
+- Requisitos por tipo **(autor)**:
 
-| Requisito | Tipos que lo piden | Cómo se cumple hoy |
+| Tipos | Requisito | Cómo se cumple hoy |
 |---|---|---|
-| **Hueco en la bodega** para la carga del encargo | Carga, mercancía fresca, ilegal, recuperar carga (1 hueco para la cápsula) | Vaciar la bodega o la Bodega ampliada |
-| **Plazas de pasajero libres** | Pasajeros | Módulo de pasaje (en el futuro, nave de pasaje) |
-| **Alcance de salto**: el salto más largo de la ruta más corta hasta el destino, con la bodega vacía | Todos los que llevan a otro sistema (transporte, explorar, caza de piratas en otro sistema) | Motor de salto mejorado |
-| **Casco mínimo** (provisional: 150) en sistemas de peligro alto (Ceniza y Umbral) | Caza de piratas, recuperar carga y explorar en esos sistemas | Casco reforzado |
+| **Transporte**: carga, mercancía fresca, ilegal y recuperar carga (la cápsula ocupa 1 hueco) | **Capacidad libre en la bodega** para la carga del encargo | Vaciar la bodega o la Bodega ampliada |
+| **Pasajeros** | **Módulo de pasaje** instalado con plazas libres, **o ser una nave de pasaje** | Módulo de pasaje (la nave de pasaje llegará con las demás naves) |
+| **Combate**: caza de piratas | **Llevar un arma**. Ningún otro requisito de nave | Tu nave lleva el láser de combate de serie |
+| Pedidos (suministro, temporada, mineral) y explorar | Ninguno | — |
 
-- Los requisitos se comprueban **al aceptar**. Si después cambias algo (por ejemplo, desmontas el módulo con pasajeros a bordo), el juego no te deja hacerlo mientras el encargo siga activo. **(Claude)**
-- Aviso: el alcance real baja con la carga (hasta un 30 % con la bodega llena), así que cumplir el requisito con la bodega vacía no garantiza el salto con la bodega llena. La oferta lo recuerda cuando vas justo. **(Claude)**
+- No hay requisito de alcance ni de casco. La oferta muestra a cuántos saltos está el destino y avisa si hoy no llegas con tu alcance, pero se puede aceptar igual. **(autor; Claude el aviso)**
+- Los requisitos se comprueban **al aceptar**. No se puede desmontar el módulo de pasaje con pasajeros a bordo. **(Claude)**
 
 ### 5.3 Límite
 - Como mucho **3 encargos activos** a la vez. **(autor)**
