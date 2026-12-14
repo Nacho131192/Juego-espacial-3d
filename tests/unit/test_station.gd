@@ -51,3 +51,20 @@ func test_old_save_docked_means_ojo_de_ambar():
 	assert_true("Ojo de Ámbar" in s.header.text)
 	assert_true("DEUDA 25" in s.header.text, s.header.text)
 	s.free()
+
+
+func test_sale_message_mentions_debt():
+	var tree := Engine.get_main_loop() as SceneTree
+	var s := _open("brasa", "ojo_de_ambar", 0)
+	GameState.debt = 30
+	GameState.hold.add("hierro", 10)
+	await tree.process_frame
+	s._sell("hierro", 10)
+	assert_true("deuda" in s.info.text, s.info.text)
+	var paid := 30 - GameState.debt
+	assert_true(str(paid) in s.info.text, s.info.text)
+	GameState.debt = 0
+	GameState.hold.add("hierro", 1)
+	s._sell("hierro", 1)
+	assert_false("deuda" in s.info.text, s.info.text)
+	s.free()

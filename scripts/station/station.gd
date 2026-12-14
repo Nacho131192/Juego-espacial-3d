@@ -131,9 +131,14 @@ func _fill_upgrades() -> void:
 
 
 func _sell(id: String, qty: int) -> void:
+	var debt_before := GameState.debt
 	var got := GameState.sell(id, qty, GameState.hold)
 	if got > 0:
 		info.text = "Vendido por %d créditos." % got
+		var paid := debt_before - GameState.debt
+		if paid > 0:
+			info.text += " %d fueron a pagar tu deuda" % paid
+			info.text += (" (te quedan %d por pagar)." % GameState.debt) if GameState.debt > 0 else " (deuda saldada)."
 	_refresh()
 
 

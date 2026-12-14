@@ -134,3 +134,35 @@ func test_curtain_cleared_after_jump():
 	assert_eq(SceneManager._label.text, "")
 	tree.current_scene.queue_free()
 	await tree.process_frame
+
+
+func test_pass_out_mid_jump_saves_arrival_not_old_position():
+	var tree := Engine.get_main_loop() as SceneTree
+	var s := _open_brasa()
+	await tree.physics_frame
+	GameState.hold.add("celula_energia", 2)
+	s.player.global_position = Vector3(500, 0, 500)
+	s.prepare_for_transit()
+	GameState.jump("cuna_verde")   # a mitad del túnel ya ha cambiado de sistema
+	s._capture_location()
+	var d: Dictionary = JSON.parse_string(JSON.stringify(GameState.to_dict()))
+	assert_eq(d.get("arrival", ""), "jump")
+	s.free()
+	await tree.process_frame
+	GameState.load_dict(d)
+	assert_eq(GameState.system_id, "cuna_verde")
+	assert_eq(GameState.arrival, "jump")
+	assert_eq(GameState.ship_position, Vector3.ZERO)
+	GameState.flags["help_seen_space"] = true
+	var sys = load("res://scenes/space/system.tscn").instantiate()
+	tree.root.add_child(sys)
+	await tree.physics_frame
+	assert_true(sys.player.global_position.distance_to(sys.arrival_point().origin) < 5.0)
+	sys.free()
+	await tree.process_frame
+
+
+func test_normal_save_has_no_arrival():
+	GameState.new_game("Test")
+	GameState.arrival = ""
+	assert_eq(GameState.to_dict().get("arrival", ""), "")

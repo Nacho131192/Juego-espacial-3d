@@ -341,6 +341,11 @@ func _try_sleep() -> void:
 
 func _capture_location() -> void:
 	GameState.location = "space"
+	if player.in_transit:
+		# En pleno salto o remolque la posición es la del sistema anterior:
+		# se guarda la llegada (GameState.arrival) y no la posición.
+		GameState.ship_position = Vector3.ZERO
+		return
 	GameState.ship_position = player.global_position
 
 

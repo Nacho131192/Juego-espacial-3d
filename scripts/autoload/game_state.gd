@@ -443,6 +443,8 @@ func to_dict() -> Dictionary:
 		"galaxy_seed": galaxy_seed,
 		"recharge_minutes": recharge_minutes,
 		"pirates_down": pirates_down.duplicate(true),
+		# Solo si se guardó en pleno salto o remolque: dónde aparecer al cargar.
+		"arrival": arrival if arrival in ["jump", "station"] else "",
 	}
 
 
@@ -485,6 +487,8 @@ func load_dict(d: Dictionary) -> void:
 	if not system_id in visited:
 		visited.append(system_id)
 	debt = maxi(int(d.get("debt", 0)), 0)
+	var arr := str(d.get("arrival", ""))
+	arrival = arr if arr in ["jump", "station"] else ""
 	if d.has("galaxy_seed"):
 		galaxy_seed = maxi(int(d.galaxy_seed), 1)
 	recharge_minutes = maxf(float(d.get("recharge_minutes", 0.0)), 0.0)
