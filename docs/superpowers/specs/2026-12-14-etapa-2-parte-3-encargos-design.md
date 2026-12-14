@@ -146,9 +146,11 @@ Con esta parte termina la Etapa 2.
 - Llegar tarde paga menos en vez de fallar al momento: cada día de retraso, −20 % del pago. Al tercer día de retraso, falla. El pago depende solo del retraso, no de la caducidad del montón, para que se entienda sin hacer cuentas. **(Claude)**
 
 **4. Armas o carga ilegal** **(autor)**
-- Paga mucho. Lo ofrecen el Refugio Lila y el Bastión Ceniza, con destino en estaciones independientes o piratas. **(Claude)**
-- Al atracar en una estación **legal** (comercial, agrícola, industrial, científica o minera) llevando carga ilegal, hay una probabilidad de escaneo (provisional: 30 %). Si te pillan: **multa** (provisional: la mitad del pago) y te **requisan** la carga, así que el encargo falla. **(autor la regla; Claude los números)**
+- Paga mucho. Lo ofrecen el Refugio Lila y el Bastión Ceniza. **(Claude)**
+- **El destino puede ser cualquier estación**: en las legales se entrega a un **contacto**. **(autor)**
+- Al atracar en una estación **legal** (comercial, agrícola, industrial, científica o minera) llevando carga ilegal, **también en la de destino**, hay una probabilidad de escaneo (provisional: 30 %). Si te pillan: **multa** (provisional: la mitad del pago) y te **requisan** la carga, así que el encargo falla. **(autor la regla; Claude los números)**
 - En estaciones independientes y piratas no hay escaneo.
+- Solo se escanea la **carga de los encargos**. Las Reliquias de contrabando que se compran en Ceniza no cuentan, de momento. **(autor)**
 - El encargo avisa al aceptarlo: «Si atracas en una estación legal, pueden escanearte».
 
 ### 7.3 Pedidos y acciones (se entregan en la estación que los ofrece)
