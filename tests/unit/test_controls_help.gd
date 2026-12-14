@@ -64,3 +64,27 @@ func test_base_shows_controls_after_intro_letter():
 	help.close()
 	base.free()
 	await tree.process_frame
+
+
+func test_space_entries_are_grouped() -> void:
+	var groups: Array[String] = []
+	for e in HelpScript.ENTRIES["space"]:
+		assert_true(e.has("group"), "sin grupo: %s" % e["text"])
+		if not e["group"] in groups:
+			groups.append(e["group"])
+	assert_eq(groups, ["VUELO", "ARMAS Y ACCIONES", "NAVEGACIÓN", "AYUDA"] as Array[String])
+	for ctx in ["base", "station"]:
+		for e in HelpScript.ENTRIES[ctx]:
+			assert_true(e.has("group"), "%s sin grupo: %s" % [ctx, e["text"]])
+
+
+func test_each_key_is_a_chip() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var help = tree.root.get_node("ControlsHelp")
+	help.open("space")
+	var chips: Array[String] = help.key_chip_texts()
+	for k in ["W", "S", "Shift", "M", "Rueda del ratón"]:
+		assert_true(k in chips, "falta el chip %s en %s" % [k, chips])
+	assert_false("W / S" in chips, "cada tecla va en su chip")
+	assert_eq(help.active_tab(), "space")
+	help.close()
