@@ -65,6 +65,13 @@ func _initialize() -> void:
 				root.get_node("ControlsHelp").open("space")
 		"vender", "comprar", "taller":
 			gs.location = "station"
+			gs.system_id = "yunque"
+			gs.station_id = "taller_yunque"
+			gs.debt = 120
+			gs.hull = 82
+			gs.market.set_state("taller_yunque", "escasez", "comida", 3)
+			gs.hold.add("hierro", 4)
+			gs.sell("hierro", 2, gs.hold)
 			s = load("res://scenes/station/station.tscn").instantiate()
 			root.add_child(s)
 			for i in 5:
