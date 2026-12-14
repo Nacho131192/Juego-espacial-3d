@@ -44,8 +44,8 @@ func _initialize() -> void:
 				gs.factory.advance(60.0)
 				s.open_factory()
 			elif what == "dormir":
-				root.get_node("SceneManager").flash_message("Buenas noches", 60.0,
-					["Partida guardada", "La fábrica terminó: Pan estelar ×2"])
+				root.get_node("SceneManager").flash_message("Buenas noches, Nacho…\n\nDía 8", 60.0,
+					["Partida guardada", "La fábrica terminó: Pan estelar (excelente) ×2"], "luna")
 		"espacio", "mapa", "sistema", "ayuda", "salto":
 			gs.system_id = "velo_violeta"
 			gs.arrival = "jump"
@@ -63,6 +63,12 @@ func _initialize() -> void:
 				s.open_system_panel()
 			elif what == "ayuda":
 				root.get_node("ControlsHelp").open("space")
+			elif what == "salto":
+				gs.hold.clear()
+				gs.hold.add("celula_energia", 4)
+				root.get_node("SceneManager").jump_to("yunque", 60.0)
+				for i in 40:
+					await process_frame
 		"vender", "comprar", "taller":
 			gs.location = "station"
 			gs.system_id = "yunque"

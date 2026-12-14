@@ -184,7 +184,7 @@ func _build_hud() -> void:
 	warning_plate = HudKit.warning_plate()
 	warning_label = warning_plate.get_child(0) as Label
 	warning_plate.visible = false
-	hud.add_child(warning_plate)
+	HudKit.notice_layer(self).add_child(warning_plate)
 	action_chip = HudKit.action_chip(0.62)
 	prompt_label = action_chip.get_child(0).get_node("Text") as Label
 	action_chip.visible = false
@@ -243,7 +243,8 @@ func sleep_in_bed() -> void:
 		return
 	character.controls_enabled = false
 	GameState.sleep()
-	await SceneManager.flash_message("Buenas noches, %s…\n\nDía %d" % [GameState.player_name, GameState.clock.day])
+	await SceneManager.flash_message("Buenas noches, %s…\n\nDía %d" % [GameState.player_name, GameState.clock.day],
+		2.5, GameState.night_report, "luna")
 	if not ui_open:
 		character.controls_enabled = true
 

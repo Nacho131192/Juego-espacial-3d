@@ -158,3 +158,17 @@ func test_hud_plates_do_not_overlap_at_1280x720() -> void:
 	base.free()
 	await tree.process_frame
 	tree.root.size = old_size
+
+
+func test_warning_stays_above_open_windows() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var base = await _open()
+	base.open_factory()
+	base.show_warning("Aviso de prueba")
+	await tree.process_frame
+	var hud: CanvasLayer = base.get_node("HUD")
+	var layer: CanvasLayer = base.warning_plate.get_canvas_layer_node()
+	assert_true(layer != null and layer.layer > hud.layer, "el aviso queda debajo de la ventana")
+	assert_true(base.warning_plate.visible)
+	base.free()
+	await tree.process_frame

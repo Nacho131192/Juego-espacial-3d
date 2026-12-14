@@ -879,3 +879,42 @@ func test_cells_cost_more_during_energy_scarcity():
 	gs.market.set_state("ojo_de_ambar", "escasez", "energia", 3)
 	assert_eq(gs.cell_price(ojo), 276, "150 × 1,6 × 1,15: nunca más barata que lo que la estación paga")
 	_cleanup(gs)
+
+
+func test_night_report_lists_save_and_factory_product():
+	var gs := _gs()
+	gs.night_report.append("algo de ayer")
+	gs.storage.add("helecho_plasma", 3)
+	gs.storage.add("cristal", 1)
+	gs.clock.minute_of_day = 1380.0
+	assert_true(gs.factory.start("celulas", gs.storage))
+	gs.sleep()
+	assert_false("algo de ayer" in gs.night_report, "se vacía al dormir")
+	assert_true("Partida guardada" in gs.night_report, str(gs.night_report))
+	var product: String = gs.content.item("celula_energia").display_name
+	var found := false
+	for line in gs.night_report:
+		if product in line:
+			found = true
+	assert_true(found, "falta el producto en %s" % [gs.night_report])
+	_cleanup(gs)
+
+
+func test_night_report_without_factory_has_only_save():
+	var gs := _gs()
+	gs.sleep()
+	assert_eq(gs.night_report, ["Partida guardada"] as Array[String])
+	_cleanup(gs)
+
+
+func test_flash_message_shows_night_details():
+	var tree := Engine.get_main_loop() as SceneTree
+	var sm = tree.root.get_node("SceneManager")
+	sm.flash_message("Buenas noches, Ana…\n\nDía 2", 0.05, ["Partida guardada", "La fábrica terminó: Pan ×2"], "luna")
+	assert_eq(sm.message_title.text, "Buenas noches, Ana…")
+	assert_eq(sm.message_subtitle.text, "Día 2")
+	assert_true(sm.night_plate.visible)
+	assert_true("Partida guardada" in sm.night_text(), sm.night_text())
+	sm.flash_message("Caes rendido…", 0.05)
+	assert_false(sm.night_plate.visible, "sin detalles no hay placa")
+	await tree.create_timer(0.6).timeout

@@ -136,7 +136,7 @@ func test_curtain_cleared_after_jump():
 	await SceneManager.jump_to("cuna_verde", 0.1)
 	await tree.create_timer(0.6).timeout
 	assert_eq(SceneManager._curtain.modulate.a, 0.0, "la pantalla no se queda en negro")
-	assert_eq(SceneManager._label.text, "")
+	assert_eq(SceneManager.message_title.text, "")
 	tree.current_scene.queue_free()
 	await tree.process_frame
 

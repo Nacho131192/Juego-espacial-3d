@@ -131,3 +131,12 @@ func test_long_marker_name_is_not_cut() -> void:
 	var w := font.get_string_size(text + " · 2,8 km", HORIZONTAL_ALIGNMENT_LEFT, -1, Overlay.CHIP_FONT).x
 	assert_true(r.size.x >= w, "chip %s más estrecho que el texto %s" % [r.size.x, w])
 	assert_true(Rect2(Vector2.ZERO, screen).encloses(r), "chip %s fuera de pantalla" % r)
+
+
+func test_space_warning_above_panels() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var space = await _open_space()
+	var layer: CanvasLayer = space.hud.warning_plate.get_canvas_layer_node()
+	assert_true(layer.layer > space.hud.layer, "el aviso queda debajo del mapa y del panel")
+	space.free()
+	await tree.process_frame

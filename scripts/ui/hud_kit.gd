@@ -39,6 +39,15 @@ static func stat(parent: Control, caption: String, value_color := UiStyle.TEXT) 
 	return v
 
 
+## Capa propia para los avisos, por encima de las ventanas abiertas en el HUD.
+static func notice_layer(parent: Node) -> CanvasLayer:
+	var layer := CanvasLayer.new()
+	layer.name = "Avisos"
+	layer.layer = 50
+	parent.add_child(layer)
+	return layer
+
+
 ## Placa de aviso centrada arriba (fondo cálido y raya naranja arriba).
 static func warning_plate() -> PanelContainer:
 	var p := PanelContainer.new()

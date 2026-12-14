@@ -65,6 +65,8 @@ var running := false
 var location_provider: Callable
 var rng := RandomNumberGenerator.new()
 var save: Node
+## Lo que pasó mientras dormías (se vacía al empezar a dormir y se muestra al despertar).
+var night_report: Array[String] = []
 
 ## Sistema donde está la nave y estación donde está atracada (si lo está).
 var system_id := HOME_SYSTEM
@@ -164,15 +166,20 @@ func tick(real_seconds: float) -> void:
 
 ## Pasa al día siguiente y guarda.
 func sleep() -> void:
+	night_report.clear()
 	if location_provider.is_valid():
 		location_provider.call()
+	var was_ready := factory.output_ready
 	factory.advance(clock.minutes_until_morning())
+	if factory.output_ready and not was_ready:
+		night_report.append("La fábrica terminó: %s ×%d" % [content.label(factory.output_key()), factory.batches])
 	farm.advance_day()
 	clock.start_next_day()
 	market.advance_day(clock.day, galaxy_seed)
 	day_started.emit(clock.day)
 	if save:
 		save.save_game(to_dict())
+		night_report.push_front("Partida guardada")
 
 
 ## Agotamiento: pierdes el 5 % de los créditos (máx. 500) y duermes donde estés.

@@ -334,7 +334,8 @@ func _try_sleep() -> void:
 	_stop_ship()
 	player.controls_enabled = false
 	GameState.sleep()
-	await SceneManager.flash_message("Duermes en la cabina de tu nave…\n\nDía %d" % GameState.clock.day)
+	await SceneManager.flash_message("Duermes en la cabina de tu nave…\n\nDía %d" % GameState.clock.day,
+		2.5, GameState.night_report, "luna")
 	player.controls_enabled = true
 	_sleeping = false
 

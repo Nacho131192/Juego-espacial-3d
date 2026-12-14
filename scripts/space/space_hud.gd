@@ -51,7 +51,7 @@ func _ready() -> void:
 	warning_plate = HudKit.warning_plate()
 	warning_label = warning_plate.get_child(0) as Label
 	warning_plate.visible = false
-	add_child(warning_plate)
+	HudKit.notice_layer(self).add_child(warning_plate)
 	action_chip = HudKit.action_chip(0.66)
 	prompt_label = action_chip.get_child(0).get_node("Text") as Label
 	action_chip.visible = false
