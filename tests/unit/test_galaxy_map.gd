@@ -74,3 +74,46 @@ func test_rumors_reveal_unvisited_station_market():
 	var t: String = GalaxyMap.system_info("caldera")
 	assert_true("Sin visitar" in t)
 	assert_true("compra caro: comida" in t, t)
+
+
+func _open_map() -> Control:
+	var tree := Engine.get_main_loop() as SceneTree
+	var m: Control = GalaxyMap.new()
+	tree.root.add_child(m)
+	await tree.process_frame
+	return m
+
+
+func test_map_draws_with_new_look() -> void:
+	_fresh()
+	var tree := Engine.get_main_loop() as SceneTree
+	var m = await _open_map()
+	assert_true("Mapa galáctico" in m.title_label.text, m.title_label.text)
+	assert_eq(GalaxyMap.MAP_BG, Color("#0B0F1A"))
+	m.select("cuna_verde")
+	m._canvas.queue_redraw()
+	await tree.process_frame
+	assert_true("Alcance" in m.range_chip_text(), m.range_chip_text())
+	m.free()
+
+
+func test_red_warning_in_its_own_plate() -> void:
+	_fresh()
+	GameState.system_id = "escarcha"
+	GameState.hold.clear()
+	GameState.hold.add("celula_energia", 2)
+	var m = await _open_map()
+	m.select("relicario")
+	assert_true(m.warning_plate.visible, "el aviso rojo tiene placa")
+	assert_true(m.warning_plate.is_ancestor_of(m._warning))
+	m.select("escarcha")
+	assert_false(m.warning_plate.visible)
+	m.free()
+
+
+func test_route_hint_when_out_of_range() -> void:
+	_fresh()
+	GameState.hold.add("celula_energia", 2)
+	assert_eq(GalaxyMap.route_hint("cuna_verde"), "", "a un salto no hace falta ruta")
+	var hint: String = GalaxyMap.route_hint("caldera")
+	assert_true(hint.begins_with("Fuera de alcance en un salto: ve por "), hint)

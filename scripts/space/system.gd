@@ -8,6 +8,7 @@ const StationBody := preload("res://scenes/space/station_body.tscn")
 const SkyShader := preload("res://scripts/visual/space_sky.gdshader")
 const PlanetShader := preload("res://scripts/visual/planet.gdshader")
 const DestinationScript := preload("res://scripts/space/destination.gd")
+const GalaxyMapScript := preload("res://scripts/ui/galaxy_map.gd")
 
 ## Al llegar de un salto, distancia a la superficie del planeta más cercano.
 const ARRIVAL_GAP := 2500.0
@@ -158,7 +159,11 @@ func _build_star() -> void:
 	star.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	star.position = star_position()
 	bodies.add_child(star)
-	_add_destination(star_position(), "Estrella de %s" % data.display_name, r)
+	var star_text: String = GalaxyMapScript.STAR_TEXT.get(data.star_type, data.star_type)
+	var star_detail := star_text.left(1).to_upper() + star_text.substr(1)
+	if GameState.galaxy.can_recharge(data.id):
+		star_detail += " · recarga células acercándote"
+	_add_destination(star_position(), "Estrella de %s" % data.display_name, r, "estrella", star_detail)
 	# El sol ilumina desde la estrella hacia la zona de llegada.
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sun"
@@ -198,7 +203,8 @@ func _build_planet(p: PlanetData) -> void:
 	shape.shape = sphere
 	body.add_child(shape)
 	bodies.add_child(body)
-	_add_destination(p.position, p.display_name, p.radius)
+	_add_destination(p.position, p.display_name, p.radius, "planeta",
+		"Planeta %s" % GalaxyMapScript.KIND_TEXT.get(p.kind, p.kind))
 
 
 func _build_belt(b: BeltData) -> void:
@@ -218,7 +224,8 @@ func _build_belt(b: BeltData) -> void:
 		a.has_rare = rng.randf() < b.rare_chance
 		a.position = pos
 		asteroids.add_child(a)
-	_add_destination(b.center, b.display_name, 0.0)
+	_add_destination(b.center, b.display_name, 0.0, "cinturon",
+		"Cinturón · " + ", ".join(GalaxyMapScript.belt_minerals(b)))
 
 
 func _build_station(st: StationData) -> void:
@@ -233,12 +240,14 @@ func _build_station(st: StationData) -> void:
 
 
 ## Marcador de destino (supercrucero y panel), sin zona de atraque.
-func _add_destination(pos: Vector3, label: String, radius: float) -> void:
+func _add_destination(pos: Vector3, label: String, radius: float, kind := "", detail := "") -> void:
 	var m := DestinationScript.new()
 	m.name = "Destino_" + label
 	m.position = pos
 	m.label = label
 	m.radius = radius
+	m.kind = kind
+	m.detail = detail
 	m.add_to_group("destinations")
 	bodies.add_child(m)
 

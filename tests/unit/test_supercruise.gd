@@ -187,3 +187,17 @@ func test_panel_blocks_ship_controls():
 	m.close()
 	s.free()
 	await tree.process_frame
+
+
+func test_system_panel_icons_per_destination_kind() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var s := _open_cuna()
+	await tree.physics_frame
+	var panel = s.open_system_panel()
+	await tree.process_frame
+	var icons: Array[String] = panel.destination_icons()
+	assert_eq(icons.size(), panel.destination_count())
+	for kind in ["estacion", "planeta", "cinturon", "estrella"]:
+		assert_true(kind in icons, "falta el icono %s en %s" % [kind, icons])
+	s.free()
+	await tree.process_frame

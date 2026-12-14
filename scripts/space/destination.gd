@@ -4,3 +4,7 @@ extends Node3D
 @export var label := ""
 ## Radio del cuerpo (0 si no es un cuerpo sólido): el supercrucero se corta antes.
 @export var radius := 0.0
+## Tipo, para el icono del panel del sistema: "estrella", "planeta" o "cinturon".
+@export var kind := ""
+## Línea de descripción en el panel del sistema («Planeta gaseoso»).
+@export var detail := ""
