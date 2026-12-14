@@ -972,8 +972,7 @@ static func plot_frame() -> Node3D:
 				m.rbox(fx * MeshKit.at(Vector3((sa + sb) * 0.5, 0.07 + c * 0.14, m.rand(-0.006, 0.006))), Vector3(sb - sa, 0.132, 0.075), 0.014, m.vary(col, 0.06), 1)
 				if fine:
 					for x in [sa + 0.07, sb - 0.07]:
-						for y in [-0.035, 0.035]:
-							_bolt(k.metal, fx * Vector3(x, 0.07 + c * 0.14 + y, 0.04), out, 0.012)
+						_bolt(k.metal, fx * Vector3(x, 0.07 + c * 0.14, 0.04), out, 0.012)
 			# Estaca que cubre la junta.
 			if c == 0:
 				m.rbox(fx * MeshKit.at(Vector3(cut, 0.12, 0.055)), Vector3(0.1, 0.3, 0.04), 0.012, m.vary(col.darkened(0.12), 0.04), 1)
@@ -984,7 +983,7 @@ static func plot_frame() -> Node3D:
 				_bolt(k.metal, fx * Vector3(-0.9 + i * 0.45, 0.314, 0.01), UP, 0.012)
 		# Poste de esquina con remate.
 		var cx := fx * MeshKit.at(Vector3(1.105, 0, -0.005))
-		m.rbox(cx * MeshKit.at(Vector3(0, 0.17, 0)), Vector3(0.17, 0.36, 0.17), 0.022, m.vary(col.darkened(0.08), 0.04), 2)
+		m.rbox(cx * MeshKit.at(Vector3(0, 0.17, 0)), Vector3(0.17, 0.36, 0.17), 0.022, m.vary(col.darkened(0.08), 0.04), 1)
 		m.rbox(cx * MeshKit.at(Vector3(0, 0.365, 0)), Vector3(0.21, 0.035, 0.21), 0.012, m.vary(col.lightened(0.12), 0.04), 1)
 		m.rbox(cx * MeshKit.at(Vector3(0, 0.4, 0)), Vector3(0.11, 0.04, 0.11), 0.014, m.vary(col, 0.04), 1)
 		k.metal.rbox(cx * MeshKit.at(Vector3(0, 0.06, 0)), Vector3(0.185, 0.05, 0.185), 0.008, BaseModels.METAL_BAND, 1)
@@ -1088,13 +1087,12 @@ static func bed() -> Node3D:
 			m.rbox(MeshKit.at(p + Vector3(0, h * 0.5 + 0.04, 0)), Vector3(0.095, h - 0.08, 0.095), 0.018, m.vary(wood, 0.03), 2)
 			m.lathe(MeshKit.at(p + Vector3(0, h, 0)), [Vector2(0.05, 0), Vector2(0.062, 0.012), Vector2(0.062, 0.03), Vector2(0.03, 0.045), Vector2(0.028, 0.06)], dark, 14)
 			m.ball(p + Vector3(0, h + 0.1, 0), 0.052, m.vary(wood.lightened(0.08), 0.02), 14)
-		m.rbox(MeshKit.at(Vector3(sx * 0.47, 0.3, 0)), Vector3(0.04, 0.17, 1.84), 0.012, m.vary(wood, 0.03), 2)
+		m.rbox(MeshKit.at(Vector3(sx * 0.47, 0.31, 0)), Vector3(0.045, 0.19, 1.84), 0.012, m.vary(wood, 0.03), 2)
 		if fine:
 			for z in [-0.84, 0.84]:
 				for y in [0.26, 0.34]:
 					_bolt(k.metal, Vector3(sx * 0.49, y, z), Vector3(sx, 0, 0), 0.013)
-	for i in 9:
-		m.rbox(MeshKit.at(Vector3(0, 0.36, -0.8 + i * 0.2)), Vector3(0.92, 0.025, 0.11), 0.006, m.vary(BaseModels.WOOD_LIGHT, 0.04), 1)
+	m.rbox(MeshKit.at(Vector3(0, 0.355, 0)), Vector3(0.93, 0.05, 1.88), 0.008, dark.darkened(0.2), 1)
 
 	# Cabecero y piecero de tablas.
 	for e in [[-0.96, 0.24, 1.0], [0.96, 0.24, 0.62]]:
@@ -1109,7 +1107,7 @@ static func bed() -> Node3D:
 		if fine:
 			for i in 5:
 				for y in [y0 + 0.07, y1 - 0.06]:
-					_bolt(k.metal, Vector3((i - 2) * 0.173, y, z + signf(z) * 0.03), Vector3(0, 0, signf(z)), 0.012)
+					_bolt(k.metal, Vector3((i - 2) * 0.173, y, z + signf(z) * 0.03), Vector3(0, 0, signf(z)), 0.009, BaseModels.METAL_DARK)
 
 	# Colchón con ribete.
 	var linen := Color(0.92, 0.9, 0.84)
@@ -1172,3 +1170,702 @@ static func bed() -> Node3D:
 	m.rbox(MeshKit.at(Vector3(0.02, 0.635, 0.66), Vector3(0, 3, 0)), Vector3(0.78, 0.05, 0.3), 0.024, Color(0.33, 0.47, 0.5), 3)
 	m.rbox(MeshKit.at(Vector3(0.02, 0.68, 0.655), Vector3(0, 3, 0)), Vector3(0.76, 0.045, 0.28), 0.022, Color(0.36, 0.5, 0.53), 3)
 	return k.build("Cama")
+
+
+# ================================================================ CULTIVOS
+
+## Fronda: raquis arqueado con pares de folíolos (ms: raquis, ml: folíolos).
+static func _frond(ms: MeshKit, ml: MeshKit, base: Vector3, dir: Vector3, length: float, droop: float, pairs: int, leaf_len: float, leaf_w: float,
+		spine_col: Color, leaf_col: Color, col_var := 0.0) -> void:
+	var n: int = MeshKit.pick(maxi(pairs / 2, 3), maxi(pairs * 2 / 3, 3), pairs)
+	var d := dir.normalized()
+	var side := d.cross(UP)
+	if side.length_squared() < 1e-4:
+		side = Vector3.RIGHT
+	side = side.normalized()
+	var p := base
+	var step := length / n
+	for i in n:
+		var t := (i + 0.5) / n
+		var dd := d.rotated(side, -deg_to_rad(droop) * t)
+		var q := p + dd * step
+		ms.tube(p, q, lerpf(0.013, 0.004, t) * clampf(length, 0.4, 1.0), spine_col, 4)
+		var ll := leaf_len * (0.2 + 0.8 * sin(PI * pow(t, 0.6)))
+		var c: Color = ml.vary(leaf_col, col_var) if col_var > 0.0 else leaf_col
+		var lift := side.cross(dd).normalized()
+		for s: float in [-1.0, 1.0]:
+			var ld: Vector3 = (side * s + dd * 0.6 + lift * 0.2).normalized()
+			_leaf(ml, q, ld, ll, leaf_w, c, 25.0, 0.2, 2, 0.9)
+		p = q
+	_leaf(ml, p, d.rotated(side, -deg_to_rad(droop)), leaf_len * 0.5, leaf_w, leaf_col, 10.0, 0.2, 2, 0.9)
+
+
+## Dirección con azimut y elevación en grados.
+static func _aim(az: float, elev: float) -> Vector3:
+	var e := deg_to_rad(elev)
+	return _dir(az) * cos(e) + UP * sin(e)
+
+
+static func _crop_pumpkin(k: ModelKit, rng: RandomNumberGenerator, col: Color) -> void:
+	var m: MeshKit = k.mate
+	var n: int = MeshKit.pick(20, 30, 40)
+	var ns := 11
+	var secs := []
+	for j in ns:
+		var phi := deg_to_rad(lerpf(-82.0, 82.0, float(j) / (ns - 1)))
+		var rad := 0.34 * cos(phi)
+		var y := 0.238 * sin(phi) - 0.02 * maxi(j - (ns - 3), 0)
+		var ring := PackedVector3Array()
+		for i in n:
+			var a := TAU * i / n
+			var r := rad * (0.89 + 0.11 * absf(cos(a * 5.0)))
+			ring.append(Vector3(cos(a) * r, y, sin(a) * r))
+		secs.append(ring)
+	var xf := Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.12, 0.12), rng.randf() * TAU, rng.randf_range(-0.12, 0.12))), Vector3(0, 0.235, 0))
+	var c2 := col.darkened(0.12)
+	var c3 := col.lightened(0.08)
+	m.loft(xf, secs, col, true, func(j: int, i: int) -> Color:
+		var groove := absf(cos((i + 0.5) * TAU / n * 5.0)) < 0.5
+		return c2 if groove else (c3 if j >= ns / 2 else col))
+	# Rabillo curvado.
+	var stem := []
+	for j in 6:
+		var t := j / 5.0
+		stem.append(_oval(Vector3(0.07 * t * t, 0.19 + 0.17 * t, 0.02 * t), Vector3(1, 0, 0), Vector3(0, 0, 1), lerpf(0.06, 0.028, sqrt(t)), lerpf(0.06, 0.028, sqrt(t)), 8))
+	m.loft(xf, stem, BaseModels.LEAF.darkened(0.25))
+	# Hojas, guías y zarcillo.
+	var a0 := rng.randf() * 360.0
+	for i in 5:
+		var az: float = a0 + [20.0, 200.0, 105.0, 290.0, 330.0][i]
+		var big := i < 2
+		var d := _dir(az)
+		var base := d * (0.36 if big else 0.3) + UP * (0.1 if big else 0.06)
+		m.tube(d * 0.1 + UP * 0.02, base, 0.012, BaseModels.LEAF.darkened(0.15), 5)
+		_leaf(m, base, _aim(az, 28.0), 0.36 if big else 0.22, 0.36 if big else 0.22, m.vary(BaseModels.LEAF, 0.05), 65.0, 0.18, 6, 0.7)
+	var td := _dir(a0 + 150.0)
+	var tp := td * 0.3 + UP * 0.03
+	var tside := UP.cross(td)
+	var prev := td * 0.1 + UP * 0.02
+	for i in 14:
+		var q := tp + td * (i * 0.012) + (tside * cos(i * 0.9) + UP * (1.0 + sin(i * 0.9))) * 0.03
+		m.tube(prev, q, 0.006, BaseModels.LEAF_LIGHT, 4)
+		prev = q
+
+
+static func _crop_bush(k: ModelKit, rng: RandomNumberGenerator, col: Color, seed_value: int) -> void:
+	var m: MeshKit = k.mate
+	var c := Vector3(0, 0.32, 0)
+	for a in 3:
+		m.tube(_dir(a * 120.0 + 20.0) * 0.05, c + _dir(a * 120.0 + 20.0) * 0.12, 0.022, BaseModels.WOOD.darkened(0.2), 5)
+	m.rock(Transform3D(Basis.from_scale(Vector3(1, 0.85, 1)), c), 0.3, 0.25, seed_value, BaseModels.LEAF, 2, 0.05)
+	for i in 7:
+		var d := _aim(i * 60.0 + rng.randf_range(-15.0, 15.0), rng.randf_range(-10.0, 30.0)) if i < 6 else UP
+		m.rock(MeshKit.at(c + d * 0.2 * Vector3(1, 0.85, 1), Vector3(rng.randf() * 90.0, rng.randf() * 90.0, 0)), rng.randf_range(0.14, 0.19), 0.3, seed_value + i * 5 + 1,
+			BaseModels.LEAF.lerp(BaseModels.LEAF_LIGHT, rng.randf_range(0.1, 0.7)), 1, 0.05)
+	for i in 16:
+		var d := _aim(rng.randf() * 360.0, rng.randf_range(-5.0, 75.0))
+		_leaf(m, c + d * 0.3 * Vector3(1, 0.85, 1), d, 0.17, 0.1, m.vary(BaseModels.LEAF_LIGHT, 0.07), 35.0, 0.25, 3, 0.8)
+	var lz := k.luz(col, 0.5)
+	var a0 := float(seed_value)
+	for i in 7:
+		var d := Vector3(cos(TAU * i / 7.0 + a0), -0.1 + (i % 3) * 0.4, sin(TAU * i / 7.0 + a0)).normalized()
+		var p := c + d * 0.35 * Vector3(1, 0.85, 1)
+		lz.ball(p, 0.062, col, 10)
+		m.ball(p + d * 0.056, 0.013, col.darkened(0.55), 6)
+		m.tube(p - d * 0.12, p - d * 0.04, 0.008, BaseModels.LEAF.darkened(0.2), 4)
+
+
+static func _crop_flower(k: ModelKit, rng: RandomNumberGenerator, col: Color) -> void:
+	var m: MeshKit = k.mate
+	var lz := k.luz(col, 0.5)
+	var stem_col := BaseModels.LEAF.darkened(0.08)
+	var top := Vector3(rng.randf_range(-0.05, 0.05), 0.72, rng.randf_range(-0.05, 0.05))
+	var mid := Vector3(top.x * 0.9 + 0.02, 0.38, top.z * 0.9)
+	m.pipe([Vector3.ZERO, mid, top], 0.021, stem_col, 6)
+	var a0 := rng.randf() * 360.0
+	for i in 3:
+		var p := Vector3.ZERO.lerp(mid, 0.3 + i * 0.3)
+		_leaf(m, p, _aim(a0 + i * 137.0, 40.0), 0.27, 0.09, m.vary(BaseModels.LEAF, 0.05), 70.0, 0.3, 6, 0.7)
+	var hb := Basis.from_euler(Vector3(rng.randf_range(-0.25, 0.25), 0, rng.randf_range(-0.25, 0.25)))
+	for i in 5:
+		_leaf(m, top - UP * 0.015, hb * _aim(i * 72.0 + 20.0, -5.0), 0.1, 0.055, BaseModels.LEAF, 25.0, 0.2, 2, 0.8)
+	for i in 8:
+		_leaf(lz, top, hb * _aim(i * 45.0, 24.0), 0.27, 0.15, col, 38.0, 0.22, 6, 1.25)
+	for i in 6:
+		_leaf(lz, top + UP * 0.01, hb * _aim(i * 60.0 + 30.0, 52.0), 0.18, 0.11, col, 30.0, 0.25, 5, 1.2)
+	var gold := Color(1.0, 0.9, 0.5)
+	var gz := k.luz(gold, 1.0)
+	gz.ball(top + hb * Vector3(0, 0.03, 0), 0.065, gold, 12, Vector3(1, 0.62, 1))
+	for i in 7:
+		gz.ball(top + hb * (_aim(i * 51.4, 55.0) * 0.065 + Vector3(0, 0.02, 0)), 0.014, gold, 6)
+	# Capullo en una ramita.
+	var bd := _aim(a0 + 70.0, 55.0)
+	var bp := mid + bd * 0.2
+	m.tube(mid, bp, 0.012, stem_col, 5)
+	lz.ball(bp + bd * 0.03, 0.042, col, 8, Vector3(0.8, 1.1, 0.8))
+	for i in 3:
+		_leaf(m, bp, (bd + _dir(i * 120.0) * 0.5).normalized(), 0.08, 0.045, BaseModels.LEAF, -20.0, 0.3, 2, 0.8)
+
+
+static func _crop_fern(k: ModelKit, rng: RandomNumberGenerator, col: Color) -> void:
+	var m: MeshKit = k.mate
+	var lz := k.luz(col, 0.25)
+	var spine := col.darkened(0.45)
+	for i in 6:
+		var az := i * 60.0 + rng.randf_range(-12.0, 12.0)
+		_frond(m, lz, _dir(az) * 0.02, _aim(az, rng.randf_range(64.0, 74.0)), 0.85 * rng.randf_range(0.9, 1.05), 62.0, 8, 0.17, 0.065, spine, col)
+	for i in 2:
+		var az := i * 180.0 + 30.0 + rng.randf_range(-20.0, 20.0)
+		_frond(m, lz, Vector3.ZERO, _aim(az, 78.0), 0.42, 55.0, 5, 0.1, 0.045, spine, col.lightened(0.15))
+	# Brote enrollado.
+	var prev := Vector3.ZERO
+	for i in 12:
+		var a := i * 0.55
+		var r := 0.045 * (1.0 - i / 14.0)
+		var q := Vector3(0.02 + r * sin(a) - 0.0, 0.2 + i * 0.004 + r * (1.0 - cos(a)) - 0.0, 0.03)
+		if i < 3:
+			q = Vector3(0.02, 0.08 * i, 0.03)
+		m.tube(prev, q, 0.009, spine.lightened(0.2), 4)
+		prev = q
+
+
+static func _crop_cabbage(k: ModelKit, rng: RandomNumberGenerator) -> void:
+	var m: MeshKit = k.mate
+	var heart := BaseModels.LEAF_LIGHT.lightened(0.2)
+	m.ball(Vector3(0, 0.2, 0), 0.19, heart, 14, Vector3(1, 0.92, 1))
+	var a0 := rng.randf() * 360.0
+	# Hojas del cogollo, medias y exteriores.
+	for layer in 3:
+		var count: int = [5, 6, 7][layer]
+		var elev: float = [50.0, 30.0, 10.0][layer]
+		var length: float = [0.3, 0.36, 0.42][layer]
+		var width: float = [0.26, 0.32, 0.36][layer]
+		var curl: float = [-95.0, -70.0, -28.0][layer]
+		var col: Color = [BaseModels.LEAF_LIGHT.lightened(0.08), BaseModels.LEAF_LIGHT, BaseModels.LEAF][layer]
+		for i in count:
+			var az := a0 + layer * 31.0 + i * 360.0 / count + rng.randf_range(-8.0, 8.0)
+			var base := _dir(az) * (0.03 + layer * 0.02) + UP * (0.06 - layer * 0.015)
+			var d := _aim(az, elev + rng.randf_range(-5.0, 5.0))
+			var lc: Color = m.vary(col, 0.05)
+			_leaf(m, base, d, length, width, lc, curl, 0.35, 6, 0.95)
+			# Nervio central.
+			_leaf(m, base + UP * 0.004, d, length * 0.8, 0.035, lc.lightened(0.3), curl * 0.8, 0.0, 3, 0.5)
+
+
+static func _crop_carrot(k: ModelKit, rng: RandomNumberGenerator, col: Color) -> void:
+	var m: MeshKit = k.mate
+	var prof := [Vector2(0.0, -0.07), Vector2(0.02, -0.07), Vector2(0.05, -0.01), Vector2(0.066, 0.04), Vector2(0.06, 0.05), Vector2(0.085, 0.1), Vector2(0.08, 0.11),
+		Vector2(0.105, 0.17), Vector2(0.11, 0.2), Vector2(0.095, 0.225), Vector2(0.045, 0.24), Vector2(0.0, 0.235)]
+	var cols := []
+	for i in prof.size() - 1:
+		cols.append(col.darkened(0.12) if i == 4 or i == 6 else (col.lightened(0.06) if i > 7 else col))
+	m.lathe(Transform3D.IDENTITY, prof, col, 14, false, cols)
+	m.lathe(MeshKit.at(Vector3(0, 0.232, 0)), [Vector2(0.04, 0), Vector2(0.03, 0.025), Vector2(0, 0.03)], BaseModels.LEAF.darkened(0.1), 8)
+	var a0 := rng.randf() * 360.0
+	for i in 6:
+		var az := a0 + i * 60.0 + rng.randf_range(-15.0, 15.0)
+		var inner := i % 2 == 1
+		_frond(m, m, Vector3(0, 0.24, 0) + _dir(az) * 0.015, _aim(az, 80.0 if inner else 64.0), rng.randf_range(0.4, 0.5), 30.0 if inner else 62.0, 5, 0.12, 0.05,
+			BaseModels.LEAF.darkened(0.1), BaseModels.LEAF_LIGHT if inner else BaseModels.LEAF, 0.05)
+
+
+static func _crop_corn(k: ModelKit, rng: RandomNumberGenerator, tint: Color) -> void:
+	var m: MeshKit = k.mate
+	var has_tint := tint.a > 0.0
+	var lean := Vector3(rng.randf_range(-0.04, 0.04), 0, rng.randf_range(-0.04, 0.04))
+	var sx := Transform3D(Basis(Vector3.RIGHT, (UP + lean).normalized(), Vector3.BACK).orthonormalized(), Vector3.ZERO)
+	m.lathe(sx, [Vector2(0.05, 0), Vector2(0.044, 0.27), Vector2(0.052, 0.28), Vector2(0.044, 0.3), Vector2(0.038, 0.55), Vector2(0.046, 0.56), Vector2(0.038, 0.58),
+		Vector2(0.03, 0.82), Vector2(0.037, 0.83), Vector2(0.03, 0.85), Vector2(0.022, 1.1), Vector2(0, 1.1)], BaseModels.LEAF, 8)
+	var a0 := rng.randf() * 360.0
+	for i in 7:
+		var az := a0 + i * 137.5
+		var y := 0.14 + i * 0.135
+		_leaf(m, sx * (Vector3(0, y, 0) + _dir(az) * 0.03), sx.basis * _aim(az, 58.0), lerpf(0.66, 0.48, i / 6.0), 0.11, m.vary(BaseModels.LEAF_LIGHT, 0.05), 105.0, 0.3, 8, 0.45)
+	if has_tint:
+		# Espiga del color del cultivo (trigo solar).
+		var lz := k.luz(tint, 0.3)
+		var e0: Vector3 = sx * Vector3(0, 1.02, 0)
+		var eb := sx.basis
+		lz.tube(e0, e0 + eb.y * 0.4, 0.014, tint, 5)
+		for j in 9:
+			var t := j / 8.0
+			var rad := 0.02 + 0.022 * sin(PI * pow(t, 0.6))
+			for q in 4:
+				var d := eb * _dir(q * 90.0 + j * 45.0)
+				var gp := e0 + eb.y * (0.03 + t * 0.34) + d * rad
+				lz.ball(gp, 0.033 * (1.0 - 0.3 * t), tint, 6, Vector3(1, 1.25, 1))
+				if j % 2 == 1:
+					lz.tube(gp, gp + (eb.y * 1.4 + d * 0.5).normalized() * 0.13, 0.004, tint, 3)
+	else:
+		# Mazorcas con farfolla y penacho.
+		for i in 2:
+			var az := a0 + 60.0 + i * 170.0
+			var cb: Vector3 = sx * (Vector3(0, 0.46 + i * 0.2, 0) + _dir(az) * 0.035)
+			var cd: Vector3 = sx.basis * _aim(az, 62.0)
+			m.lathe(MeshKit.along(cb, cb + cd), [Vector2(0.02, 0), Vector2(0.046, 0.03), Vector2(0.052, 0.09), Vector2(0.046, 0.16), Vector2(0.03, 0.21), Vector2(0, 0.235)],
+				Color(0.96, 0.8, 0.25), 8, true)
+			for h in 3:
+				_leaf(m, cb, (cd + sx.basis * _dir(az + 90.0 + h * 120.0) * 0.32).normalized(), 0.2, 0.1, m.vary(BaseModels.LEAF_LIGHT.lightened(0.12), 0.04), -18.0, 0.5, 4, 0.6)
+			for h in 4:
+				m.tube(cb + cd * 0.225, cb + cd * 0.25 + _aim(az + h * 80.0, -10.0) * 0.05, 0.004, Color(0.75, 0.55, 0.3), 3)
+		var tp: Vector3 = sx * Vector3(0, 1.09, 0)
+		for i in 6:
+			var d := sx.basis * _aim(i * 60.0 + a0, 55.0 if i > 0 else 90.0)
+			m.tube(tp, tp + d * 0.2, 0.007, Color(0.86, 0.76, 0.42), 4)
+			m.ball(tp + d * 0.2, 0.012, Color(0.9, 0.8, 0.45), 5)
+
+
+static func _crop_flask(k: ModelKit, rng: RandomNumberGenerator, seed_value: int) -> void:
+	var m: MeshKit = k.mate
+	var mt: MeshKit = k.metal
+	mt.lathe(Transform3D.IDENTITY, [Vector2(0.27, 0), Vector2(0.285, 0.02), Vector2(0.285, 0.05), Vector2(0.265, 0.06), Vector2(0.265, 0.1), Vector2(0.275, 0.11), Vector2(0.275, 0.135),
+		Vector2(0.24, 0.14), Vector2(0, 0.14)], BaseModels.METAL_DARK, 18)
+	if MeshKit.fine():
+		for i in 6:
+			_bolt(mt, _dir(i * 60.0 + 30.0) * 0.283 + UP * 0.035, _dir(i * 60.0 + 30.0), 0.014)
+	var glow := k.luz(BaseModels.GLOW, 1.2)
+	glow.lathe(Transform3D.IDENTITY, [Vector2(0.238, 0.14), Vector2(0.232, 0.34), Vector2(0, 0.34)], BaseModels.GLOW, 18)
+	glow.rbox(ModelKit.wall_xf(Vector3(0, 0.08, 0.268), Vector3(0, 0, 1)), Vector3(0.08, 0.025, 0.012), 0.004, BaseModels.GLOW, 1)
+	k.cristal.lathe(Transform3D.IDENTITY, [Vector2(0.258, 0.135), Vector2(0.25, 0.32), Vector2(0.205, 0.68), Vector2(0.15, 0.75)], BaseModels.GLASS, 18, true)
+	mt.lathe(Transform3D.IDENTITY, [Vector2(0.16, 0.735), Vector2(0.165, 0.75), Vector2(0.165, 0.78), Vector2(0.12, 0.8), Vector2(0.05, 0.81), Vector2(0.05, 0.84), Vector2(0, 0.84)],
+		BaseModels.METAL_DARK, 18)
+	mt.pipe([Vector3(-0.27, 0.07, 0), Vector3(-0.31, 0.07, 0), Vector3(-0.31, 0.72, 0), Vector3(-0.15, 0.775, 0)], 0.014, BaseModels.METAL, 6)
+	mt.ring(MeshKit.at(Vector3(0, 0.33, 0)), 0.252, 0.01, BaseModels.METAL_BAND, 18, 4)
+	# Plantita dentro del líquido.
+	m.tube(Vector3(0, 0.3, 0), Vector3(0.01, 0.5, 0), 0.014, BaseModels.LEAF, 5)
+	m.rock(MeshKit.at(Vector3(0.01, 0.5, 0)), 0.085, 0.3, seed_value, BaseModels.LEAF_LIGHT, 1, 0.05)
+	var a0 := rng.randf() * 360.0
+	for i in 6:
+		_leaf(m, Vector3(0.01, 0.47 + (i % 2) * 0.05, 0), _aim(a0 + i * 60.0, 35.0 + (i % 2) * 25.0), 0.15, 0.085, m.vary(BaseModels.LEAF_LIGHT, 0.06), 45.0, 0.3, 4, 0.8)
+	for i in 4:
+		var rp := _dir(a0 + i * 90.0) * 0.06
+		m.tube(Vector3(0, 0.34, 0), rp + UP * 0.2, 0.005, Color(0.85, 0.9, 0.8), 3)
+
+
+static func _crop_sprout(k: ModelKit, rng: RandomNumberGenerator) -> void:
+	var m: MeshKit = k.mate
+	m.rock(Transform3D(Basis.from_scale(Vector3(1, 0.4, 1)), Vector3.ZERO), 0.1, 0.3, rng.randi() % 100, BaseModels.SOIL.lightened(0.08), 1, 0.04)
+	var a0 := rng.randf() * 360.0
+	var top := Vector3(rng.randf_range(-0.02, 0.02), 0.16, rng.randf_range(-0.02, 0.02))
+	m.pipe([Vector3.ZERO, Vector3(top.x * 1.6, 0.08, top.z * 1.6), top], 0.013, BaseModels.LEAF_LIGHT.lightened(0.15), 6)
+	for i in 2:
+		_leaf(m, Vector3(top.x, 0.07, top.z), _aim(a0 + i * 180.0 + 90.0, 25.0), 0.11, 0.09, m.vary(BaseModels.LEAF_LIGHT.lightened(0.1), 0.04), 30.0, 0.15, 5, 1.1)
+	for i in 3:
+		_leaf(m, top, _aim(a0 + i * 120.0, 62.0), 0.24, 0.1, m.vary(BaseModels.LEAF_LIGHT, 0.05), 50.0, 0.3, 8, 0.75)
+	_leaf(m, top, _aim(a0 + 60.0, 82.0), 0.13, 0.05, BaseModels.LEAF_LIGHT.lightened(0.15), 15.0, 0.45, 5, 0.8)
+	for i in 2:
+		var sp := _dir(a0 + 40.0 + i * 150.0) * 0.12
+		m.tube(sp, sp + UP * 0.06, 0.008, BaseModels.LEAF_LIGHT.lightened(0.15), 4)
+		for j in 2:
+			_leaf(m, sp + UP * 0.06, _aim(a0 + j * 180.0 + i * 70.0, 40.0), 0.07, 0.05, BaseModels.LEAF_LIGHT.lightened(0.08), 25.0, 0.2, 3, 1.0)
+
+
+static func _crop_build(kind: String, seed_value: int, tint: Color) -> Node3D:
+	var k := ModelKit.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value * 977 + 13
+	k.mate._rng.seed = seed_value * 31 + 5
+	var has_tint := tint.a > 0.0
+	match kind:
+		"calabaza":
+			_crop_pumpkin(k, rng, tint if has_tint else Color(0.9, 0.5, 0.15))
+		"arbusto":
+			_crop_bush(k, rng, tint if has_tint else Color(0.5, 0.8, 1.0), seed_value)
+		"flor":
+			_crop_flower(k, rng, tint if has_tint else Color(0.75, 0.4, 1.0))
+		"helecho":
+			_crop_fern(k, rng, tint if has_tint else BaseModels.LEAF_LIGHT)
+		"col":
+			_crop_cabbage(k, rng)
+		"zanahoria":
+			_crop_carrot(k, rng, tint if has_tint else Color(0.95, 0.5, 0.12))
+		"maiz":
+			_crop_corn(k, rng, tint)
+		"frasco":
+			_crop_flask(k, rng, seed_value)
+		_:
+			_crop_sprout(k, rng)
+	return k.build("Planta")
+
+
+## Planta de cultivo. "tint" (si tiene alfa) colorea el fruto o la flor.
+## Hay unas pocas variantes por tipo; las copias comparten malla.
+static func crop(kind: String, seed_value := 0, tint := Color(0, 0, 0, 0)) -> Node3D:
+	var variant := posmod(seed_value, 6)
+	return ModelKit.cached("cultivo|%s|%d|%s" % [kind, variant, tint.to_html()], func() -> Node3D: return _crop_build(kind, variant, tint))
+
+
+# ================================================================ ASPERSOR Y BANCAL
+
+static func sprinkler() -> Node3D:
+	var k := ModelKit.new()
+	var mt: MeshKit = k.metal
+	# Pie con trípode, tubo con racores y llave de paso.
+	mt.lathe(Transform3D.IDENTITY, [Vector2(0.15, 0), Vector2(0.16, 0.015), Vector2(0.16, 0.035), Vector2(0.1, 0.05), Vector2(0.075, 0.1), Vector2(0.07, 0.12)], BaseModels.METAL_DARK, 16)
+	mt.lathe(Transform3D.IDENTITY, [Vector2(0.07, 0.1), Vector2(0.06, 0.3), Vector2(0.072, 0.31), Vector2(0.072, 0.36), Vector2(0.058, 0.37), Vector2(0.05, 0.78), Vector2(0.066, 0.79),
+		Vector2(0.066, 0.84), Vector2(0.05, 0.85), Vector2(0.045, 0.9)], BaseModels.METAL, 14)
+	for i in 3:
+		var d := _dir(i * 120.0 + 30.0)
+		mt.tube(UP * 0.33 + d * 0.06, d * 0.36 + UP * 0.02, 0.018, BaseModels.METAL_DARK, 6)
+		mt.rbox(ModelKit.wall_xf(d * 0.37 + UP * 0.012, d), Vector3(0.09, 0.024, 0.12), 0.008, BaseModels.METAL_BAND, 1)
+		if MeshKit.fine():
+			_bolt(mt, _dir(i * 120.0 + 90.0) * 0.125 + UP * 0.035, UP, 0.016)
+	mt.tube(Vector3(0, 0.5, 0), Vector3(0, 0.5, 0.13), 0.022, BaseModels.METAL_DARK, 8)
+	mt.rbox(MeshKit.at(Vector3(0, 0.5, 0.14), Vector3(0, 0, 25)), Vector3(0.16, 0.03, 0.025), 0.01, BaseModels.ACCENT, 2)
+	# Toma de manguera.
+	mt.tube(Vector3(0, 0.2, 0), Vector3(-0.14, 0.2, 0), 0.03, BaseModels.METAL_DARK, 8)
+	mt.ring(MeshKit.at(Vector3(-0.13, 0.2, 0), Vector3(0, 0, 90)), 0.034, 0.012, BaseModels.PAINT, 10, 5)
+	k.mate.pipe([Vector3(-0.14, 0.2, 0), Vector3(-0.26, 0.17, 0.0), Vector3(-0.36, 0.03, 0.05), Vector3(-0.6, 0.025, 0.2)], 0.024, Color(0.2, 0.36, 0.25), 8)
+	# Cabezal giratorio con dos brazos y boquillas.
+	mt.lathe(MeshKit.at(Vector3(0, 0.88, 0)), [Vector2(0.05, 0), Vector2(0.1, 0.03), Vector2(0.115, 0.07), Vector2(0.1, 0.12), Vector2(0.05, 0.15), Vector2(0.03, 0.19), Vector2(0, 0.19)], BaseModels.METAL_DARK, 16, true)
+	mt.ring(MeshKit.at(Vector3(0, 0.95, 0)), 0.116, 0.012, BaseModels.PAINT, 16, 5)
+	for s: float in [-1.0, 1.0]:
+		var d := _dir(20.0) * s
+		var tip := d * 0.3 + UP * (1.0 + 0.06)
+		mt.tube(UP * 0.96 + d * 0.08, tip, 0.02, BaseModels.METAL, 8)
+		mt.lathe(MeshKit.along(tip - (tip - UP * 0.96).normalized() * 0.01, tip + (tip - UP * 0.96).normalized()), [Vector2(0.028, 0), Vector2(0.03, 0.03), Vector2(0.014, 0.06), Vector2(0, 0.06)], BaseModels.ACCENT, 8)
+	# Abanico de gotas.
+	var water := Color(0.6, 0.92, 1.0)
+	var wz := k.luz(water, 1.2)
+	for i in 8:
+		var d := _dir(i * 45.0 + 20.0)
+		var reach := 0.5 + (i % 3) * 0.3
+		for j in 5:
+			var t := (j + 1) / 5.0
+			var x := 0.2 + (reach - 0.2) * t
+			var y := 0.98 + 0.45 * t * reach - 0.8 * t * t * reach
+			wz.ball(d * x + UP * y + UP.cross(d) * sin(j * 2.3 + i) * 0.03, lerpf(0.022, 0.045, t), water, 8)
+	return k.build("Aspersor")
+
+
+static func crop_bed(kind: String, cols := 5, rows := 4, seed_value := 0, metal_frame := false) -> Node3D:
+	var k := ModelKit.new()
+	var m: MeshKit = k.mate
+	var mt: MeshKit = k.metal
+	var fine := MeshKit.fine()
+	m._rng.seed = seed_value + 77
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value + 1
+	var w := cols * 0.95 + 0.5
+	var d := rows * 0.95 + 0.5
+	var wood := BaseModels.WOOD.darkened(0.15)
+	var sides := [[Vector3(0, 0, 1), w + 0.3, d * 0.5 + 0.09], [Vector3(0, 0, -1), w + 0.3, d * 0.5 + 0.09], [Vector3(1, 0, 0), d + 0.06, w * 0.5 + 0.09], [Vector3(-1, 0, 0), d + 0.06, w * 0.5 + 0.09]]
+	for sd in sides:
+		var out: Vector3 = sd[0]
+		var length: float = sd[1]
+		var fx := ModelKit.wall_xf(out * (sd[2] as float), out)
+		var nseg := maxi(int(ceil(length / 2.0)), 1)
+		if metal_frame:
+			# Chapa con nervios, remaches y perfil superior.
+			mt.rbox(fx * MeshKit.at(Vector3(0, 0.18, 0)), Vector3(length, 0.35, 0.1), 0.02, mt.vary(BaseModels.METAL, 0.02), 1)
+			mt.rbox(fx * MeshKit.at(Vector3(0, 0.355, 0.0)), Vector3(length, 0.035, 0.16), 0.012, BaseModels.METAL_DARK, 1)
+			mt.rbox(fx * MeshKit.at(Vector3(0, 0.035, 0.012)), Vector3(length, 0.07, 0.12), 0.012, BaseModels.METAL_BAND, 1)
+			var nrib := maxi(int(round(length / 0.6)), 2)
+			for i in nrib + 1:
+				var x := lerpf(-length * 0.5 + 0.12, length * 0.5 - 0.12, float(i) / nrib)
+				mt.rbox(fx * MeshKit.at(Vector3(x, 0.2, 0.055)), Vector3(0.06, 0.26, 0.025), 0.01, BaseModels.METAL.darkened(0.12), 1)
+				if fine:
+					for y in [0.11, 0.29]:
+						_bolt(mt, fx * Vector3(x, y, 0.068), out, 0.014)
+		else:
+			# Dos hiladas de tablones, estacas en las juntas y tabla de remate.
+			for c in 2:
+				for sgi in nseg:
+					var xa := -length * 0.5 + sgi * length / nseg + 0.004
+					var xb := -length * 0.5 + (sgi + 1) * length / nseg - 0.004
+					m.rbox(fx * MeshKit.at(Vector3((xa + xb) * 0.5, 0.09 + c * 0.172, m.rand(-0.006, 0.006))), Vector3(xb - xa, 0.165, 0.1), 0.016, m.vary(wood, 0.06), 1)
+					if fine:
+						for x in [xa + 0.08, xb - 0.08]:
+							_bolt(mt, fx * Vector3(x, 0.09 + c * 0.172, 0.052), out, 0.013)
+			for sgi in range(1, nseg):
+				m.rbox(fx * MeshKit.at(Vector3(-length * 0.5 + sgi * length / nseg, 0.17, 0.07)), Vector3(0.11, 0.38, 0.045), 0.012, m.vary(wood.darkened(0.12), 0.04), 1)
+			m.rbox(fx * MeshKit.at(Vector3(0, 0.365, 0.0)), Vector3(length - 0.1, 0.035, 0.16), 0.012, m.vary(wood.lightened(0.1), 0.04), 1)
+	# Esquinas.
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			var p := Vector3(sx * (w * 0.5 + 0.08), 0, sz * (d * 0.5 + 0.08))
+			if metal_frame:
+				mt.rbox(MeshKit.at(p + UP * 0.2), Vector3(0.2, 0.4, 0.2), 0.03, BaseModels.METAL_DARK, 2)
+				mt.rbox(MeshKit.at(p + UP * 0.41), Vector3(0.23, 0.03, 0.23), 0.012, BaseModels.METAL_BAND, 1)
+			else:
+				m.rbox(MeshKit.at(p + UP * 0.21), Vector3(0.2, 0.42, 0.2), 0.025, m.vary(wood.darkened(0.08), 0.04), 2)
+				m.rbox(MeshKit.at(p + UP * 0.435), Vector3(0.24, 0.035, 0.24), 0.012, m.vary(wood.lightened(0.12), 0.04), 1)
+				m.rbox(MeshKit.at(p + UP * 0.47), Vector3(0.13, 0.04, 0.13), 0.015, m.vary(wood, 0.04), 1)
+
+	if kind == "frasco":
+		# Bandeja hidropónica: rejilla, zócalos y conductos luminosos.
+		mt.rbox(MeshKit.at(Vector3(0, 0.36, 0)), Vector3(w + 0.06, 0.12, d + 0.06), 0.015, BaseModels.METAL_DARK, 1)
+		for c in cols:
+			for r in rows:
+				mt.ring(MeshKit.at(Vector3((c - (cols - 1) * 0.5) * 0.95, 0.42, (r - (rows - 1) * 0.5) * 0.95)), 0.34, 0.022, BaseModels.METAL_BAND, 20, 6)
+		for r in rows + 1:
+			var z := (r - rows * 0.5) * 0.95
+			k.luz(BaseModels.GLOW, 1.2).rbox(MeshKit.at(Vector3(0, 0.422, z)), Vector3(w - 0.3, 0.012, 0.04), 0.004, BaseModels.GLOW, 1)
+			mt.rbox(MeshKit.at(Vector3(0, 0.42, z)), Vector3(w - 0.2, 0.012, 0.1), 0.004, BaseModels.METAL_BAND, 1)
+	else:
+		# Tierra con caballones y terrones.
+		m.rbox(MeshKit.at(Vector3(0, 0.33, 0)), Vector3(w + 0.06, 0.1, d + 0.06), 0.02, BaseModels.SOIL.darkened(0.12), 1)
+		var steps := maxi(int(round(w / 0.3)), 2)
+		for r in rows:
+			var z := (r - (rows - 1) * 0.5) * 0.95
+			var secs := []
+			for sgi in steps + 1:
+				var x := lerpf(-w * 0.5 + 0.02, w * 0.5 - 0.02, float(sgi) / steps)
+				var hh := 0.065 + rng.randf_range(-0.012, 0.012)
+				var end := 0.25 if sgi == 0 or sgi == steps else 1.0
+				var ring := PackedVector3Array()
+				for q in 9:
+					var a := PI * q / 8.0
+					ring.append(Vector3(x, 0.37 + sin(a) * hh * end, z + rng.randf_range(-0.015, 0.015) + cos(a) * 0.36))
+				ring.append(Vector3(x, 0.35, z))
+				secs.append(ring)
+			var soil: Color = m.vary(BaseModels.SOIL, 0.02)
+			m.loft(Transform3D.IDENTITY, secs, soil, true, func(_j: int, i: int) -> Color: return soil.lightened(0.07) if i >= 3 and i <= 4 else soil)
+		for i in cols * rows * 2:
+			var p := Vector3(rng.randf_range(-w * 0.5 + 0.1, w * 0.5 - 0.1), 0.0, rng.randf_range(-d * 0.5 + 0.1, d * 0.5 - 0.1))
+			var zr := absf(fposmod(p.z - (rows - 1) * 0.5 * 0.95 + 0.475, 0.95) - 0.475)
+			p.y = 0.375 + 0.06 * cos(zr / 0.36 * PI * 0.5) * (1.0 if zr < 0.36 else 0.0)
+			m.rock(MeshKit.at(p, Vector3(rng.randf() * 90.0, rng.randf() * 90.0, 0)), rng.randf_range(0.025, 0.055), 0.4, i, BaseModels.SOIL.lightened(rng.randf_range(0.03, 0.16)), 0, 0.03)
+
+	var n := k.build("Bancal")
+	for c in cols:
+		for r in rows:
+			var plant := crop(kind, seed_value * 31 + c * 7 + r)
+			plant.position = Vector3((c - (cols - 1) * 0.5) * 0.95 + rng.randf_range(-0.06, 0.06), 0.42,
+				(r - (rows - 1) * 0.5) * 0.95 + rng.randf_range(-0.06, 0.06))
+			plant.rotation.y = rng.randf() * TAU
+			plant.scale = Vector3.ONE * rng.randf_range(0.85, 1.15)
+			n.add_child(plant)
+	return n
+
+
+# ================================================================ VACA
+
+## Trozo de un polígono donde "vals * sgn" es positivo (corte liso por interpolación).
+static func _clip_poly(m: MeshKit, pts: Array, nrm: Array, vals: Array, sgn: float, col: Color) -> void:
+	var op := []
+	var on := []
+	var cnt := pts.size()
+	for q in cnt:
+		var b := (q + 1) % cnt
+		var va: float = (vals[q] as float) * sgn
+		var vb: float = (vals[b] as float) * sgn
+		if va > 0.0:
+			op.append(pts[q])
+			on.append(nrm[q])
+		if (va > 0.0) != (vb > 0.0):
+			var t := va / (va - vb)
+			op.append((pts[q] as Vector3).lerp(pts[b], t))
+			on.append((nrm[q] as Vector3).lerp(nrm[b], t).normalized())
+	for q in range(1, op.size() - 1):
+		m.tri(op[0], op[q], op[q + 1], on[0], on[q], on[q + 1], col)
+
+
+## Piel suave de dos colores entre secciones: donde "valfn"(punto) > 0 va "col_a" y el resto "col_b";
+## la frontera se recorta lisa. "forced"(centro) puede imponer un color (alfa > 0) a un tramo.
+static func _skin(m: MeshKit, secs: Array, valfn: Callable, col_a: Color, col_b: Color, forced := Callable()) -> void:
+	var ns := secs.size()
+	var n: int = (secs[0] as PackedVector3Array).size()
+	var nrm := []
+	var val := []
+	var centers := []
+	for k in ns:
+		var s: PackedVector3Array = secs[k]
+		var prev: PackedVector3Array = secs[maxi(k - 1, 0)]
+		var next: PackedVector3Array = secs[mini(k + 1, ns - 1)]
+		var c := Vector3.ZERO
+		for p in s:
+			c += p
+		c /= n
+		centers.append(c)
+		var rn := PackedVector3Array()
+		var rv := PackedFloat32Array()
+		for i in n:
+			var nn := (s[(i + 1) % n] - s[(i - 1 + n) % n]).cross(next[i] - prev[i])
+			if nn.length_squared() < 1e-12:
+				nn = s[i] - c
+			nn = nn.normalized()
+			if nn.dot(s[i] - c) < 0.0:
+				nn = -nn
+			rn.append(nn)
+			var v: float = valfn.call(s[i])
+			rv.append(v)
+		nrm.append(rn)
+		val.append(rv)
+	for k in ns - 1:
+		var s0: PackedVector3Array = secs[k]
+		var s1: PackedVector3Array = secs[k + 1]
+		var n0: PackedVector3Array = nrm[k]
+		var n1: PackedVector3Array = nrm[k + 1]
+		var v0: PackedFloat32Array = val[k]
+		var v1: PackedFloat32Array = val[k + 1]
+		for i in n:
+			var j := (i + 1) % n
+			if forced.is_valid():
+				var fc: Color = forced.call((s0[i] + s0[j] + s1[j] + s1[i]) * 0.25)
+				if fc.a > 0.0:
+					m.quad(s0[i], s0[j], s1[j], s1[i], n0[i], n0[j], n1[j], n1[i], fc)
+					continue
+			var pos := int(v0[i] > 0.0) + int(v0[j] > 0.0) + int(v1[j] > 0.0) + int(v1[i] > 0.0)
+			if pos == 4 or pos == 0:
+				m.quad(s0[i], s0[j], s1[j], s1[i], n0[i], n0[j], n1[j], n1[i], col_a if pos == 4 else col_b)
+				continue
+			var pts := [s0[i], s0[j], s1[j], s1[i]]
+			var nr := [n0[i], n0[j], n1[j], n1[i]]
+			var vs := [v0[i], v0[j], v1[j], v1[i]]
+			_clip_poly(m, pts, nr, vs, 1.0, col_a)
+			_clip_poly(m, pts, nr, vs, -1.0, col_b)
+	for k in [0, ns - 1]:
+		var s: PackedVector3Array = secs[k]
+		var c: Vector3 = centers[k]
+		var other: Vector3 = centers[1] if k == 0 else centers[ns - 2]
+		var nn := (c - other).normalized()
+		var cv: float = valfn.call(c)
+		var cc := col_a if cv > 0.0 else col_b
+		if forced.is_valid():
+			var fc: Color = forced.call(c)
+			if fc.a > 0.0:
+				cc = fc
+		for i in n:
+			m.tri(c, s[i], s[(i + 1) % n], nn, nn, nn, cc)
+
+
+## Piel a lo largo de una lista de [centro, rx, ry]; anillos en el plano (ax, ay). Colores como en _skin.
+static func _blob(m: MeshKit, path: Array, ax: Vector3, ay: Vector3, n: int, steps: int, valfn: Callable, col_a: Color, col_b: Color, sq := 2.0, forced := Callable()) -> void:
+	var secs := []
+	for s in path:
+		secs.append(_oval(s[0], ax, ay, s[1], s[2], n, sq))
+	_skin(m, MeshKit.resample(secs, steps), valfn, col_a, col_b, forced)
+
+
+static func cow(seed_value := 0) -> Node3D:
+	var k := ModelKit.new()
+	var m: MeshKit = k.mate
+	var white := Color(0.93, 0.92, 0.88)
+	var patch := Color(0.3, 0.2, 0.15) if seed_value % 2 == 0 else Color(0.15, 0.14, 0.14)
+	var pink := Color(0.95, 0.7, 0.68)
+	var hoof := Color(0.2, 0.17, 0.16)
+	var noise := FastNoiseLite.new()
+	noise.seed = seed_value * 13 + 5
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	noise.fractal_type = FastNoiseLite.FRACTAL_NONE
+	noise.frequency = 1.25
+	var spots := func(p: Vector3) -> float:
+		return noise.get_noise_3d(p.x, p.y * 0.9, p.z * 0.85) - 0.08
+	var all_a := func(_p: Vector3) -> float: return 1.0
+	var n_body: int = MeshKit.pick(28, 56, 96)
+	var st: int = MeshKit.pick(2, 4, 7)
+	var x_axis := Vector3.RIGHT
+	var z_axis := Vector3.BACK
+
+	# Cuerpo y cuello: de la grupa (+Z) al pecho (-Z).
+	var body := [[Vector3(0, 1.04, 0.93), 0.04, 0.05], [Vector3(0, 1.02, 0.9), 0.17, 0.2], [Vector3(0, 1.0, 0.82), 0.3, 0.33], [Vector3(0, 0.98, 0.66), 0.39, 0.4],
+		[Vector3(0, 0.96, 0.4), 0.42, 0.41], [Vector3(0, 0.93, 0.1), 0.45, 0.43], [Vector3(0, 0.95, -0.2), 0.43, 0.41], [Vector3(0, 0.98, -0.48), 0.39, 0.39],
+		[Vector3(0, 1.03, -0.68), 0.31, 0.33], [Vector3(0, 1.1, -0.82), 0.23, 0.26], [Vector3(0, 1.16, -0.94), 0.17, 0.2]]
+	_blob(m, body, x_axis, UP, n_body, st, spots, patch, white, 2.25)
+
+	# Cabeza: del cráneo al morro rosado, con la cara blanca.
+	var head := [[Vector3(0, 1.22, -0.76), 0.07, 0.08], [Vector3(0, 1.22, -0.8), 0.17, 0.19], [Vector3(0, 1.21, -0.88), 0.235, 0.245], [Vector3(0, 1.2, -0.98), 0.245, 0.25],
+		[Vector3(0, 1.165, -1.1), 0.215, 0.215], [Vector3(0, 1.11, -1.21), 0.185, 0.175], [Vector3(0, 1.075, -1.3), 0.19, 0.165], [Vector3(0, 1.06, -1.38), 0.185, 0.155],
+		[Vector3(0, 1.06, -1.425), 0.14, 0.115], [Vector3(0, 1.06, -1.44), 0.06, 0.05]]
+	var face := func(p: Vector3) -> float:
+		var blaze := maxf(absf(p.x) - 0.075 - (p.z + 1.25) * -0.07, (1.12 - p.y) * 0.5)
+		return minf(minf(noise.get_noise_3d(p.x * 1.2 + 3.0, p.y, p.z) + 0.16, (p.z + 1.19) * 2.0), blaze * 3.0)
+	_blob(m, head, x_axis, UP, MeshKit.pick(20, 40, 64), st, face, patch, white, 2.3, func(c: Vector3) -> Color:
+		return pink if c.z < -1.245 else Color(0, 0, 0, 0))
+	# Ollares, sonrisa y ojos con brillo.
+	for s: float in [-1.0, 1.0]:
+		m.ball(Vector3(s * 0.068, 1.095, -1.432), 0.026, Color(0.55, 0.32, 0.34), 10, Vector3(1.0, 0.75, 0.5))
+		k.metal.ball(Vector3(s * 0.168, 1.25, -1.1), 0.056, Color(0.05, 0.04, 0.05), 18)
+		m.ball(Vector3(s * 0.176 + 0.016, 1.275, -1.143), 0.017, Color.WHITE, 8)
+		m.ball(Vector3(s * 0.19 - 0.012, 1.235, -1.146), 0.008, Color.WHITE, 6)
+	m.pipe([Vector3(-0.125, 1.005, -1.39), Vector3(-0.065, 0.972, -1.418), Vector3(0, 0.962, -1.428), Vector3(0.065, 0.972, -1.418), Vector3(0.125, 1.005, -1.39)], 0.009, Color(0.6, 0.36, 0.38), 6)
+
+	# Orejas (por fuera del color de las manchas, rosadas por dentro) y cuernos.
+	var n_small: int = MeshKit.pick(10, 16, 24)
+	for s: float in [-1.0, 1.0]:
+		var ear := []
+		var inner := []
+		var edir := Vector3(s, 0.12, 0.12).normalized()
+		var eup := Vector3(-s * 0.12, 1, 0).normalized()
+		for i in 7:
+			var t := i / 6.0
+			var w := sin(PI * pow(lerpf(0.08, 0.97, t), 0.62))
+			var c := Vector3(s * 0.19, 1.37, -0.89) + edir * (0.27 * t) - UP * (0.06 * t * t)
+			ear.append([c, 0.085 * w, 0.03 * w])
+			inner.append([c + Vector3(0, -0.004, -0.02), 0.058 * w, 0.022 * w])
+		_blob(m, ear, z_axis, eup, n_small, 3, all_a, patch, patch)
+		_blob(m, inner.slice(1, 7), z_axis, eup, n_small, 3, all_a, pink, pink)
+		var horn := []
+		for i in 7:
+			var t := i / 6.0
+			var hc := Vector3(s * (0.115 + 0.1 * sin(t * 1.45)), 1.4 + 0.02 * t + 0.14 * t * t, -0.92 - 0.02 * t)
+			var tang := Vector3(s * 0.145 * cos(t * 1.45), 0.02 + 0.28 * t, -0.02).normalized()
+			var hr := 0.04 * (1.0 - 0.82 * t)
+			horn.append(_oval(hc, z_axis, z_axis.cross(tang).normalized(), hr, hr, n_small))
+		var hcol := BaseModels.WOOD_LIGHT.lightened(0.25)
+		m.loft(Transform3D.IDENTITY, MeshKit.resample(horn, 2), hcol, true, func(j: int, _i: int) -> Color: return hcol.darkened(0.25) if j >= 9 else hcol)
+	# Flequillo.
+	for q in [[Vector3(0, 1.45, -0.93), 0.075], [Vector3(-0.05, 1.44, -0.99), 0.055], [Vector3(0.05, 1.435, -1.0), 0.055], [Vector3(0.0, 1.42, -1.04), 0.045]]:
+		m.ball(q[0], q[1], patch.lightened(0.06), 10, Vector3(1.0, 0.7, 1.0))
+
+	# Patas con rodilla, menudillo y pezuña hendida.
+	var n_leg: int = MeshKit.pick(12, 20, 32)
+	var leg_val := func(p: Vector3) -> float:
+		return minf(noise.get_noise_3d(p.x, p.y * 0.9, p.z * 0.85) - 0.08, (p.y - 0.36) * 2.0)
+	for s: float in [-1.0, 1.0]:
+		for front: bool in [true, false]:
+			var lx: float = s * 0.245
+			var lz: float = -0.5 if front else 0.55
+			var leg := []
+			if front:
+				leg = [[Vector3(lx, 0.9, lz), 0.115, 0.15], [Vector3(lx, 0.66, lz), 0.102, 0.125], [Vector3(lx, 0.44, lz), 0.078, 0.085], [Vector3(lx, 0.38, lz - 0.008), 0.084, 0.09],
+					[Vector3(lx, 0.3, lz), 0.066, 0.07], [Vector3(lx, 0.18, lz), 0.062, 0.066], [Vector3(lx, 0.12, lz - 0.005), 0.074, 0.08], [Vector3(lx, 0.09, lz - 0.005), 0.07, 0.076]]
+			else:
+				leg = [[Vector3(lx, 0.94, lz - 0.03), 0.125, 0.22], [Vector3(lx, 0.7, lz - 0.01), 0.118, 0.17], [Vector3(lx, 0.5, lz + 0.05), 0.082, 0.1], [Vector3(lx, 0.42, lz + 0.075), 0.076, 0.09],
+					[Vector3(lx, 0.3, lz + 0.04), 0.064, 0.07], [Vector3(lx, 0.18, lz + 0.015), 0.062, 0.066], [Vector3(lx, 0.12, lz + 0.005), 0.074, 0.08], [Vector3(lx, 0.09, lz + 0.005), 0.07, 0.076]]
+			_blob(m, leg, x_axis, z_axis, n_leg, MeshKit.pick(1, 2, 3), leg_val, patch, white)
+			var hz: float = lz - 0.012
+			var hsec := []
+			for hp in [[0.105, 0.068, 0.0], [0.1, 0.078, 0.0], [0.05, 0.09, 0.3], [0.0, 0.096, 0.34], [0.0, 0.03, 0.2]]:
+				var ring := PackedVector3Array()
+				for i in n_leg:
+					var a := TAU * i / n_leg
+					var da := wrapf(a - PI * 1.5, -PI, PI)
+					var rr: float = (hp[1] as float) * (1.0 - (hp[2] as float) * exp(-da * da / 0.05))
+					ring.append(Vector3(lx + cos(a) * rr, hp[0], hz + sin(a) * rr * 1.12))
+				hsec.append(ring)
+			m.loft(Transform3D.IDENTITY, hsec, hoof, false)
+
+	# Ubre con pezones.
+	m.ball(Vector3(0, 0.6, 0.36), 0.17, pink, 20, Vector3(1.0, 0.8, 1.15))
+	for s: float in [-1.0, 1.0]:
+		for tz: float in [0.29, 0.44]:
+			m.lathe(MeshKit.at(Vector3(s * 0.07, 0.43, tz)), [Vector2(0.0, 0.0), Vector2(0.018, 0.004), Vector2(0.024, 0.03), Vector2(0.03, 0.08)], pink.darkened(0.12), 8, true)
+
+	# Cola con borla.
+	var tail := [[Vector3(0, 1.24, 0.84), 0.04, 0.04], [Vector3(0, 1.25, 0.93), 0.034, 0.034], [Vector3(0, 1.16, 1.0), 0.028, 0.028], [Vector3(0.01, 0.95, 1.02), 0.022, 0.022],
+		[Vector3(0.03, 0.74, 0.99), 0.019, 0.019], [Vector3(0.05, 0.6, 1.0), 0.03, 0.03], [Vector3(0.055, 0.5, 1.01), 0.058, 0.058], [Vector3(0.05, 0.4, 1.0), 0.042, 0.042], [Vector3(0.045, 0.34, 0.99), 0.008, 0.008]]
+	_blob(m, tail, x_axis, z_axis, n_small, 3, func(p: Vector3) -> float: return 0.64 - p.y, patch, white)
+
+	# Collar holgado con cencerro.
+	var nc := Vector3(0, 1.075, -0.765)
+	var nv := Vector3(0, 0.966, 0.259)
+	var loop := _oval(Vector3.ZERO, x_axis, UP, 1.0, 1.0, MeshKit.pick(16, 28, 44), 2.25)
+	for i in loop.size():
+		# Más estrecho y corto por abajo, donde el cuello se afina.
+		var lp := loop[i]
+		loop[i] = nc + x_axis * (lp.x * lerpf(0.236, 0.282, (lp.y + 1.0) * 0.5)) + nv * (lp.y * (0.314 if lp.y > 0.0 else 0.268))
+	var collar := []
+	for i in loop.size() + 1:
+		var p := loop[i % loop.size()]
+		var tang := (loop[(i + 1) % loop.size()] - loop[(i - 1 + loop.size()) % loop.size()]).normalized()
+		var rad := (p - nc).normalized()
+		collar.append(_oval(p, rad, tang.cross(rad).normalized(), 0.02, 0.042, 8, 3.0))
+	m.loft(Transform3D.IDENTITY, collar, BaseModels.ACCENT, false)
+	var bell := Vector3(0, 0.7, -0.835)
+	k.metal.lathe(MeshKit.at(bell), [Vector2(0.075, -0.07), Vector2(0.08, -0.06), Vector2(0.066, 0.0), Vector2(0.05, 0.04), Vector2(0.022, 0.06), Vector2(0.018, 0.085), Vector2(0, 0.085)], BaseModels.PAINT, 16)
+	k.metal.lathe(MeshKit.at(bell), [Vector2(0.0, 0.03), Vector2(0.045, 0.03), Vector2(0.066, -0.07)], BaseModels.PAINT.darkened(0.45), 16)
+	k.metal.ball(bell + Vector3(0, -0.075, 0), 0.022, BaseModels.METAL_DARK, 8)
+	k.metal.ring(MeshKit.at(bell + Vector3(0, 0.095, 0), Vector3(0, 0, 90)), 0.022, 0.007, BaseModels.METAL_DARK, 10, 5)
+	return k.build("Vaca")

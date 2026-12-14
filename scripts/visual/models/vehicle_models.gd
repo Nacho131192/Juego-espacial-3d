@@ -10,7 +10,7 @@ const RUBBER := Color(0.09, 0.09, 0.1)
 # ================================================================ PIEZAS COMUNES
 
 ## Tornillo o remache: cabeza pequeña que sobresale de "pos" hacia "nrm".
-static func _bolt(m: MeshKit, pos: Vector3, nrm: Vector3, r := 0.012, col := BOLT, sides := 6) -> void:
+static func _bolt(m: MeshKit, pos: Vector3, nrm: Vector3, r := 0.012, col := BOLT, sides := 5) -> void:
 	m.lathe(MeshKit.along(pos - nrm * r * 0.3, pos + nrm), [Vector2(r, 0), Vector2(r, r * 0.9), Vector2(r * 0.6, r * 1.3), Vector2(0, r * 1.3)], col, sides)
 
 
@@ -18,6 +18,26 @@ static func _bolt(m: MeshKit, pos: Vector3, nrm: Vector3, r := 0.012, col := BOL
 static func _bar(m: MeshKit, a: Vector3, b: Vector3, w: float, d: float, col: Color, r := 0.01, k := 1) -> void:
 	var l := a.distance_to(b)
 	m.rbox(MeshKit.along(a, b) * MeshKit.at(Vector3(0, l * 0.5, 0)), Vector3(w, l, d), r, col, k)
+
+
+## Caja sencilla de cantos vivos (12 triángulos) para piezas muy pequeñas y repetidas.
+static func _box(m: MeshKit, xf: Transform3D, size: Vector3, col: Color) -> void:
+	var h := size * 0.5
+	var nb := xf.basis.orthonormalized()
+	for w in 3:
+		var u := (w + 1) % 3
+		var v := (w + 2) % 3
+		for s: float in [-1.0, 1.0]:
+			var c := Vector3.ZERO
+			c[w] = s * h[w]
+			var du := Vector3.ZERO
+			du[u] = h[u]
+			var dv := Vector3.ZERO
+			dv[v] = h[v]
+			var nn := Vector3.ZERO
+			nn[w] = s
+			nn = nb * nn
+			m.quad(xf * (c - du - dv), xf * (c + du - dv), xf * (c + du + dv), xf * (c - du + dv), nn, nn, nn, nn, col)
 
 
 ## Punto de una piel (lista de secciones cerradas) en coordenadas fraccionarias (sección, punto).
@@ -224,7 +244,7 @@ static func _wheel(k: ModelKit, xf: Transform3D, R: float, W: float, lugs: int, 
 			var ang := TAU * (i + row * 0.5) / lugs
 			var sy := -1.0 if row == 0 else 1.0
 			var lx := xf * Transform3D(Basis(UP, ang), Vector3.ZERO) * Transform3D(Basis(Vector3(1, 0, 0), deg_to_rad(24.0 * sy)), Vector3(R + R * 0.02, sy * hw * 0.52, 0))
-			m.rbox(lx, Vector3(R * 0.11, hw * 0.92, TAU * R / lugs * 0.42), R * 0.02, BaseModels.TYRE.lightened(0.04), 1)
+			_box(m, lx, Vector3(R * 0.11, hw * 0.92, TAU * R / lugs * 0.42), BaseModels.TYRE.lightened(0.04))
 	# Llanta: plato por las dos caras, radios, buje y tuercas.
 	var dish := [Vector2(rr, hw * 0.86), Vector2(rr * 0.9, hw * 0.9), Vector2(rr * 0.82, hw * 0.55), Vector2(rr * 0.36, hw * 0.45), Vector2(rr * 0.3, hw * 0.8), Vector2(rr * 0.14, hw * 0.88), Vector2(0, hw * 0.88)]
 	var back := []
@@ -462,11 +482,13 @@ static func ship(landed := true) -> Node3D:
 			# Largueros, costillas y sus remaches.
 			for u: float in [4.0, 13.6]:
 				_seam(mt, wsec, 0.5, fu.call(u), 35.0, fu.call(u), 0.01, 0.005, seam_c)
-				_rivets(mt, wsec, 0.8, fu.call(u - 0.5), 21.5, fu.call(u - 0.5), 0.17, 0.009)
-				_rivets(mt, wsec, 0.8, fu.call(u + 0.5), 21.5, fu.call(u + 0.5), 0.17, 0.009)
+				if face == 0:
+					_rivets(mt, wsec, 0.8, u - 0.5, 21.5, u - 0.5, 0.17, 0.009)
+					_rivets(mt, wsec, 0.8, u + 0.5, 21.5, u + 0.5, 0.17, 0.009)
 			for s: float in [5.0, 12.0, 17.0, 21.8]:
 				_seam(mt, wsec, s, fu.call(2.2), s, fu.call(19.0), 0.01, 0.005, seam_c)
-				_rivets(mt, wsec, s + 0.3, fu.call(4.6), s + 0.3, fu.call(13.0), 0.17, 0.009)
+				if face == 0:
+					_rivets(mt, wsec, s + 0.3, 4.6, s + 0.3, 13.0, 0.17, 0.009)
 			# Flap, alerón y registros.
 			for pl in [[1.2, 11.4, 14.4, 19.3, 0.012, 0.0], [12.6, 21.2, 14.4, 19.3, 0.012, 0.0], [1.6, 4.2, 5.2, 9.5, 0.01, 0.1], [6.6, 10.4, 6.0, 11.0, 0.01, 0.1], [13.4, 16.2, 5.6, 9.6, 0.01, 0.1], [18.2, 20.6, 6.0, 12.0, 0.01, 0.1]]:
 				var ua: float = fu.call(pl[2])
@@ -690,7 +712,7 @@ static func _crate(k: ModelKit, xf: Transform3D, size: Vector3, col: Color, diag
 static func _spring(m: MeshKit, a: Vector3, b: Vector3, radius: float, wire: float, turns: float, col: Color) -> void:
 	var xf := MeshKit.along(a, b)
 	var l := a.distance_to(b)
-	var steps := int(turns * MeshKit.pick(6, 8, 12))
+	var steps := int(turns * MeshKit.pick(5, 7, 9))
 	var prev := xf * Vector3(radius, 0, 0)
 	for i in range(1, steps + 1):
 		var t := float(i) / steps
@@ -802,7 +824,7 @@ static func rover() -> Node3D:
 		mt.tube(Vector3(0.7 * sx, 1.25, -1.04), Vector3(0.86 * sx, 1.32, -1.08), 0.012, black, 6)
 		mt.rbox(MeshKit.at(Vector3(0.88 * sx, 1.36, -1.08)), Vector3(0.03, 0.14, 0.09), 0.012, black, 2)
 		# Limpiaparabrisas.
-		_bar(mt, Vector3(0.3 * sx, 1.2, -1.1), Vector3(0.05 * sx, 1.42, -1.012), 0.014, 0.014, black, 0.004)
+		_bar(mt, Vector3(0.3 * sx - 0.14, 1.2, -1.1), Vector3(0.3 * sx + 0.14, 1.43, -1.008), 0.014, 0.014, black, 0.004)
 	mt.rbox(MeshKit.at(Vector3(0, 1.765, -0.38)), Vector3(1.42, 0.09, 1.16), 0.04, body, 3)
 	mt.rbox(MeshKit.at(Vector3(0, 1.75, -0.98), Vector3(14, 0, 0)), Vector3(1.34, 0.035, 0.2), 0.014, body.darkened(0.12), 2)
 	mt.rbox(MeshKit.at(Vector3(0, 1.815, -0.36)), Vector3(0.6, 0.02, 0.5), 0.008, dark, 1)
@@ -907,3 +929,636 @@ static func rover() -> Node3D:
 	mt.tube(dish * Vector3(0, 0, 0), dish * Vector3(0, 0.15, 0), 0.006, black, 5)
 	mt.ball(dish * Vector3(0, 0.15, 0), 0.016, black, 8)
 	return k.build("Todoterreno")
+
+
+## Carretilla de carga: bastidor, ruedas, timón de arrastre (hacia -Z), barandilla y cajas de tablas.
+static func cargo_cart() -> Node3D:
+	var k := ModelKit.new()
+	var m: MeshKit = k.mate
+	var mt: MeshKit = k.metal
+	var paint := BaseModels.PAINT.darkened(0.1)
+	var dark := BaseModels.METAL_DARK
+	var black := Color(0.1, 0.1, 0.12)
+	# Bastidor: largueros, travesaños, plataforma con canto y suelo de tablas.
+	for sx: float in [-1.0, 1.0]:
+		mt.rbox(MeshKit.at(Vector3(0.36 * sx, 0.41, 0)), Vector3(0.08, 0.12, 1.74), 0.02, paint.darkened(0.25), 2)
+	for z: float in [-0.82, -0.3, 0.3, 0.82]:
+		mt.rbox(MeshKit.at(Vector3(0, 0.42, z)), Vector3(0.9, 0.08, 0.07), 0.015, paint.darkened(0.25), 1)
+	mt.rbox(MeshKit.at(Vector3(0, 0.505, 0)), Vector3(1.2, 0.09, 1.8), 0.03, paint, 3)
+	for j in 12:
+		m.rbox(MeshKit.at(Vector3(0, 0.56, -0.8 + j * 0.1455)), Vector3(1.1, 0.03, 0.135), 0.008, m.vary(BaseModels.WOOD_LIGHT.darkened(0.18), 0.06), 1)
+		if MeshKit.fine():
+			for sx: float in [-0.48, 0.48]:
+				_bolt(m, Vector3(sx, 0.575, -0.8 + j * 0.1455), UP, 0.008, Color(0.16, 0.14, 0.13))
+	if MeshKit.fine():
+		for j in 12:
+			for sx: float in [-1.0, 1.0]:
+				_bolt(mt, Vector3(0.6 * sx, 0.505, -0.8 + j * 0.1455), Vector3(sx, 0, 0), 0.011)
+		for j in 8:
+			for sz: float in [-1.0, 1.0]:
+				_bolt(mt, Vector3(-0.49 + j * 0.14, 0.505, 0.9 * sz), Vector3(0, 0, sz), 0.011)
+	# Ruedas, ejes, ballestas y guardabarros traseros.
+	for z: float in [-0.6, 0.6]:
+		mt.tube(Vector3(-0.58, 0.25, z), Vector3(0.58, 0.25, z), 0.03, black, 10)
+		for sx: float in [-1.0, 1.0]:
+			_wheel(k, MeshKit.at(Vector3(0.6 * sx, 0.25, z), Vector3(0, 0, 90)), 0.25, 0.2, 12, Color(0.75, 0.2, 0.15), 5)
+			# Ballesta: tres hojas curvadas y sus abarcones.
+			for leaf in 3:
+				var half := 0.26 - leaf * 0.06
+				var prev := Vector3(0.36 * sx, 0.36 - leaf * 0.018, z - half)
+				for s in range(1, 7):
+					var t := s / 6.0
+					var q := Vector3(0.36 * sx, 0.36 - leaf * 0.018 - sin(t * PI) * 0.05, z - half + 2.0 * half * t)
+					_bar(mt, prev, q, 0.05, 0.014, dark, 0.004)
+					prev = q
+			mt.rbox(MeshKit.at(Vector3(0.36 * sx, 0.29, z)), Vector3(0.07, 0.1, 0.06), 0.012, BOLT, 1)
+			mt.tube(Vector3(0.36 * sx, 0.36, z - 0.27), Vector3(0.36 * sx, 0.36, z - 0.25), 0.03, BOLT, 8)
+			mt.tube(Vector3(0.36 * sx, 0.36, z + 0.25), Vector3(0.36 * sx, 0.36, z + 0.27), 0.03, BOLT, 8)
+	# Timón de arrastre: horquilla, barra, asa y cadena de seguridad.
+	mt.tube(Vector3(0, 0.3, -0.6), Vector3(0, 0.44, -0.6), 0.07, dark, 14, 0.01)
+	for sx: float in [-1.0, 1.0]:
+		mt.tube(Vector3(0.22 * sx, 0.3, -0.72), Vector3(0, 0.34, -1.12), 0.022, black, 8)
+	var t0 := Vector3(0, 0.34, -1.1)
+	var t1 := Vector3(0, 0.62, -1.72)
+	mt.tube(t0, t1, 0.026, black, 10)
+	mt.ball(t0, 0.04, BOLT, 10)
+	mt.tube(t1 + Vector3(-0.17, 0, 0), t1 + Vector3(0.17, 0, 0), 0.022, black, 10, 0.005)
+	for sx: float in [-1.0, 1.0]:
+		m.tube(t1 + Vector3(0.06 * sx, 0, 0), t1 + Vector3(0.17 * sx, 0, 0), 0.03, Color(0.75, 0.2, 0.15), 10, 0.008)
+	for j in 7:
+		var c := Vector3(0.1, 0.4 - sin(j / 6.0 * PI) * 0.07, lerpf(-0.9, -1.2, j / 6.0))
+		mt.ring(MeshKit.at(c, Vector3(90 if j % 2 == 0 else 0, 0, 90 if j % 2 == 1 else 0)), 0.022, 0.006, Color(0.6, 0.62, 0.66), 8, 4)
+	# Barandilla tubular en los laterales y la trasera, con rodapié.
+	var posts := [Vector3(-0.56, 0, -0.84), Vector3(-0.56, 0, 0.0), Vector3(-0.56, 0, 0.84), Vector3(0.56, 0, 0.84), Vector3(0.56, 0, 0.0), Vector3(0.56, 0, -0.84)]
+	for i in posts.size():
+		var p: Vector3 = posts[i]
+		mt.tube(p + Vector3(0, 0.55, 0), p + Vector3(0, 1.1, 0), 0.02, paint.darkened(0.2), 8)
+		mt.rbox(MeshKit.at(p + Vector3(0, 0.575, 0)), Vector3(0.07, 0.05, 0.07), 0.012, dark, 1)
+		if i > 0:
+			var q: Vector3 = posts[i - 1]
+			for y: float in [0.84, 1.1]:
+				mt.tube(q + Vector3(0, y, 0), p + Vector3(0, y, 0), 0.018, paint.darkened(0.2), 8)
+			m.rbox(MeshKit.at((p + q) * 0.5 + Vector3(0, 0.625, 0)), Vector3(absf(p.x - q.x) + 0.03, 0.09, absf(p.z - q.z) + 0.03), 0.008, m.vary(BaseModels.WOOD, 0.05), 1)
+		mt.ball(p + Vector3(0, 1.1, 0), 0.024, paint.darkened(0.2), 8)
+	# Catadióptricos y matrícula.
+	for sx: float in [-1.0, 1.0]:
+		k.luz(Color(1.0, 0.15, 0.1), 1.6).rbox(MeshKit.at(Vector3(0.45 * sx, 0.505, 0.905)), Vector3(0.12, 0.05, 0.012), 0.005, Color(1.0, 0.15, 0.1), 1)
+	# Carga: cajas de tablas, saco y cincha.
+	_crate(k, MeshKit.at(Vector3(0, 0.575, 0.34)), Vector3(0.9, 0.7, 0.9), BaseModels.WOOD_LIGHT.darkened(0.1))
+	_crate(k, MeshKit.at(Vector3(0.02, 0.575, -0.52), Vector3(0, 8, 0)), Vector3(0.6, 0.5, 0.6), BaseModels.WOOD)
+	_crate(k, MeshKit.at(Vector3(-0.12, 1.29, 0.36), Vector3(0, -14, 0)), Vector3(0.46, 0.3, 0.4), BaseModels.WOOD_LIGHT, false)
+	m.ball(Vector3(0.26, 1.42, 0.2), 0.17, Color(0.72, 0.65, 0.5), 16, Vector3(1, 0.75, 1.25))
+	m.tube(Vector3(0.26, 1.5, 0.4), Vector3(0.26, 1.56, 0.44), 0.035, Color(0.72, 0.65, 0.5).darkened(0.1), 8)
+	for sx: float in [-0.3, 0.3]:
+		m.rbox(MeshKit.at(Vector3(sx, 0.93, 0.34)), Vector3(0.05, 0.74, 0.96), 0.006, Color(0.2, 0.35, 0.6), 1)
+		mt.rbox(MeshKit.at(Vector3(sx, 1.1, 0.83)), Vector3(0.07, 0.06, 0.02), 0.006, BOLT, 1)
+	return k.build("Carretilla")
+
+
+## Anillos de una esfera (achatable) para usarla como piel con _plate.
+static func _sphere_secs(center: Vector3, r: float, n: int, rings: int, squash := Vector3.ONE) -> Array:
+	var out := []
+	for j in rings + 1:
+		var a := -PI * 0.5 + PI * clampf(float(j) / rings, 0.004, 0.996)
+		var ring := PackedVector3Array()
+		for i in n:
+			var b := TAU * i / n
+			ring.append(center + Vector3(cos(b) * cos(a), sin(a), sin(b) * cos(a)) * r * squash)
+		out.append(ring)
+	return out
+
+
+## Robot ayudante: cuerpo torneado, cabeza con visor luminoso, brazos con pinza, antena y base con ruedas. Mira hacia +Z.
+static func helper_bot() -> Node3D:
+	var k := ModelKit.new()
+	var m: MeshKit = k.mate
+	var mt: MeshKit = k.metal
+	var body := BaseModels.HULL
+	var dark := BaseModels.METAL_DARK
+	var accent := BaseModels.ACCENT
+	var black := Color(0.1, 0.1, 0.12)
+	var glow := BaseModels.GLOW
+	# Base: faldón con parachoques de goma, dos ruedas laterales y bola loca.
+	mt.lathe(MeshKit.at(Vector3.ZERO), [Vector2(0, 0.07), Vector2(0.3, 0.07), Vector2(0.37, 0.1), Vector2(0.39, 0.16), Vector2(0.38, 0.2), Vector2(0.33, 0.235), Vector2(0, 0.235)], dark, 36)
+	m.ring(MeshKit.at(Vector3(0, 0.125, 0)), 0.385, 0.03, BaseModels.TYRE, 36, 8)
+	for sx: float in [-1.0, 1.0]:
+		_wheel(k, MeshKit.at(Vector3(0.37 * sx, 0.15, 0), Vector3(0, 0, 90)), 0.15, 0.09, 12, accent, 5)
+		mt.rbox(MeshKit.at(Vector3(0.36 * sx, 0.2, 0)), Vector3(0.16, 0.1, 0.4), 0.04, dark, 2)
+	for sz: float in [-1.0, 1.0]:
+		mt.ball(Vector3(0, 0.05, 0.27 * sz), 0.05, Color(0.75, 0.77, 0.8), 12)
+		mt.lathe(MeshKit.at(Vector3(0, 0.05, 0.27 * sz)), [Vector2(0.065, 0.0), Vector2(0.06, 0.04)], black, 12)
+	if MeshKit.fine():
+		for j in 16:
+			var a := TAU * (j + 0.5) / 16.0
+			_bolt(mt, Vector3(cos(a) * 0.345, 0.222, sin(a) * 0.345), Vector3(cos(a) * 0.5, 1, sin(a) * 0.5).normalized(), 0.01)
+	# Cuerpo torneado con franja, cintura y cuello de fuelle.
+	var prof := [Vector2(0.24, 0.2), Vector2(0.33, 0.24), Vector2(0.365, 0.3), Vector2(0.378, 0.38), Vector2(0.37, 0.47), Vector2(0.372, 0.475), Vector2(0.366, 0.53), Vector2(0.362, 0.535),
+		Vector2(0.34, 0.6), Vector2(0.31, 0.66), Vector2(0.27, 0.7), Vector2(0.2, 0.725), Vector2(0, 0.725)]
+	mt.lathe(MeshKit.at(Vector3.ZERO), prof, body, 40, true, [dark, body, body, body, accent, accent, accent, body, body, body, body, dark])
+	for y: float in [0.728, 0.748, 0.768]:
+		m.ring(MeshKit.at(Vector3(0, y, 0)), 0.17, 0.014, black, 24, 6)
+	# Piel del cuerpo para apoyar el panel del pecho, la trampilla trasera y las costuras.
+	var bn := 48
+	var bsec := []
+	for j in 9:
+		var y := 0.28 + j * 0.045
+		var r := 0.362 + 0.016 * sin((y - 0.24) / 0.42 * PI) if y < 0.5 else lerpf(0.37, 0.31, (y - 0.5) / 0.16)
+		var ring := PackedVector3Array()
+		for i in bn:
+			var a := TAU * i / bn
+			ring.append(Vector3(cos(a) * r, y, sin(a) * r))
+		bsec.append(ring)
+	_plate(mt, bsec, 0.3, 3.6, 8.2, 15.8, 0.012, dark, 0.07)
+	_plate(k.luz(glow, 1.8), bsec, 1.9, 3.2, 8.9, 11.4, 0.02, glow)
+	for j in 3:
+		var bx := _sxf(bsec, 2.6, 12.4 + j * 1.05, 0.014)
+		k.luz([Color(1.0, 0.3, 0.2), Color(1.0, 0.8, 0.2), Color(0.3, 1.0, 0.4)][j], 2.5).lathe(bx, [Vector2(0.016, 0), Vector2(0.016, 0.01), Vector2(0.008, 0.016), Vector2(0, 0.016)], Color.WHITE, 10)
+		mt.rbox(_sxf(bsec, 1.2, 12.4 + j * 1.05, 0.014), Vector3(0.03, 0.012, 0.035), 0.004, body, 1)
+	for j in 4:
+		mt.rbox(_sxf(bsec, 0.95, 9.1 + j * 0.72, 0.014), Vector3(0.012, 0.012, 0.045), 0.003, black, 1)
+	_plate(mt, bsec, 0.6, 3.4, 32.0, 40.0, 0.01, body.darkened(0.08), 0.07)
+	for j in 5:
+		_seam(mt, bsec, 1.0 + j * 0.5, 33.2, 1.0 + j * 0.5, 38.8, 0.008, 0.012, dark)
+	for u: float in [0.0, 24.0]:
+		_seam(mt, bsec, 0.0, u, 4.2, u, 0.006, 0.004, body.darkened(0.3))
+	# Cabeza: cúpula con visor oscuro envolvente y dos ojos luminosos.
+	var hn := 48
+	var head := _sphere_secs(Vector3(0, 0.8, 0), 0.3, hn, 22, Vector3(1, 0.82, 1))
+	mt.loft(Transform3D.IDENTITY, head, body, true, func(s: int, _i: int) -> Color: return accent if s >= 18 else (body.darkened(0.25) if s == 17 or s < 4 else body))
+	_plate(mt, head, 9.2, 15.6, 3.5, 20.5, 0.014, Color(0.06, 0.08, 0.12))
+	for e: float in [-1.0, 1.0]:
+		_plate(k.luz(glow, 3.0), head, 10.6, 14.4, 12.0 + e * 3.6 - 1.5, 12.0 + e * 3.6 + 1.5, 0.02, glow)
+	_plate(k.luz(glow, 3.0), head, 9.9, 10.25, 10.8, 13.2, 0.02, glow)
+	_seam(mt, head, 17.0, 0, 17.0, hn, 0.008, 0.006, dark)
+	for sx: float in [-1.0, 1.0]:
+		# Orejas: discos con anillo luminoso.
+		var ex := MeshKit.at(Vector3(0.285 * sx, 0.8, 0), Vector3(0, 0, -90 * sx))
+		mt.lathe(ex, [Vector2(0.1, -0.02), Vector2(0.1, 0.025), Vector2(0.085, 0.04), Vector2(0.05, 0.045), Vector2(0.04, 0.06), Vector2(0, 0.06)], dark, 20)
+		k.luz(glow, 2.0).ring(ex * MeshKit.at(Vector3(0, 0.04, 0)), 0.068, 0.008, glow, 20, 5)
+		# Brazos: hombro de bola, fuelle, antebrazo y pinza de dos dedos.
+		var sh := Vector3(0.375 * sx, 0.56, 0.0)
+		var el := Vector3(0.5 * sx, 0.4, 0.06)
+		var wr := Vector3(0.47 * sx, 0.33, 0.27)
+		mt.ball(sh, 0.075, dark, 16)
+		mt.ring(MeshKit.at(sh, Vector3(0, 0, -90 * sx)), 0.07, 0.014, accent, 16, 6)
+		for j in 5:
+			m.ring(MeshKit.along(sh.lerp(el, 0.3 + j * 0.13), el), 0.042, 0.014, black, 14, 6)
+		mt.tube(sh, el, 0.032, Color(0.7, 0.72, 0.76), 10)
+		mt.ball(el, 0.052, dark, 14)
+		mt.tube(el, wr, 0.04, body, 14, 0.01)
+		mt.ring(MeshKit.along(el.lerp(wr, 0.75), wr), 0.041, 0.008, accent, 14, 5)
+		mt.tube(wr, wr + (wr - el).normalized() * 0.04, 0.05, dark, 14, 0.008)
+		var hx := MeshKit.along(wr, wr + (wr - el))
+		for f: float in [-1.0, 1.0]:
+			mt.rbox(hx * MeshKit.at(Vector3(0.035 * f, 0.085, 0), Vector3(0, 0, -14 * f)), Vector3(0.022, 0.1, 0.04), 0.008, dark, 2)
+			m.rbox(hx * MeshKit.at(Vector3(0.02 * f, 0.15, 0), Vector3(0, 0, 18 * f)), Vector3(0.018, 0.06, 0.04), 0.006, black, 1)
+	# Remaches de la franja y de la cúpula, asa trasera y faro frontal.
+	if MeshKit.fine():
+		for j in 36:
+			var a := TAU * (j + 0.5) / 36.0
+			_bolt(mt, Vector3(cos(a) * 0.372, 0.455, sin(a) * 0.372), Vector3(cos(a), 0, sin(a)), 0.009)
+			_bolt(mt, Vector3(cos(a) * 0.362, 0.552, sin(a) * 0.362), Vector3(cos(a), 0.2, sin(a)).normalized(), 0.009)
+		_rivets(mt, head, 16.4, 0, 16.4, hn, 0.05, 0.008)
+		_rivets(mt, head, 4.4, 0, 4.4, hn, 0.06, 0.008)
+	mt.pipe([Vector3(-0.1, 0.62, -0.3), Vector3(-0.1, 0.62, -0.38), Vector3(0.1, 0.62, -0.38), Vector3(0.1, 0.62, -0.3)], 0.014, dark, 8)
+	_lamp(k, Vector3(0, 0.3, 0.37), Vector3(0, -0.15, 1), 0.04, Color(1.0, 0.95, 0.8), 2.5, dark)
+	# Antena con muelle y bolita luminosa; y una segunda corta.
+	mt.lathe(MeshKit.at(Vector3(0.1, 1.03, -0.05)), [Vector2(0.035, -0.02), Vector2(0.03, 0.015), Vector2(0.015, 0.03)], dark, 12)
+	_spring(mt, Vector3(0.1, 1.05, -0.05), Vector3(0.1, 1.13, -0.05), 0.014, 0.005, 4.0, Color(0.8, 0.82, 0.86))
+	mt.tube(Vector3(0.1, 1.12, -0.05), Vector3(0.12, 1.36, -0.07), 0.006, black, 6)
+	k.luz(Color(1.0, 0.3, 0.2), 3.0).ball(Vector3(0.12, 1.375, -0.07), 0.028, Color(1.0, 0.3, 0.2), 10)
+	mt.tube(Vector3(-0.12, 1.0, -0.08), Vector3(-0.14, 1.14, -0.1), 0.008, black, 6)
+	mt.ball(Vector3(-0.14, 1.14, -0.1), 0.014, dark, 8)
+	return k.build("Robot")
+
+
+## Dron cuadricóptero: cuerpo, brazos, motores, hélices con disco translúcido, protectores, patines, cámara y luz.
+static func drone() -> Node3D:
+	var k := ModelKit.new()
+	var m: MeshKit = k.mate
+	var mt: MeshKit = k.metal
+	var body := BaseModels.HULL
+	var dark := BaseModels.METAL_DARK
+	var accent := BaseModels.ACCENT
+	var black := Color(0.1, 0.1, 0.12)
+	var glow := BaseModels.GLOW
+	# Cuerpo: carcasa achatada, tapa de batería con aletas, cinturón y rejillas.
+	mt.ball(Vector3.ZERO, 0.31, body, 36, Vector3(1, 0.42, 1))
+	mt.rbox(MeshKit.at(Vector3(0, 0.1, 0.02)), Vector3(0.3, 0.09, 0.36), 0.035, dark, 3)
+	for j in 6:
+		mt.rbox(MeshKit.at(Vector3(0, 0.15, -0.105 + j * 0.05)), Vector3(0.24, 0.02, 0.022), 0.006, black, 1)
+	mt.ring(MeshKit.at(Vector3.ZERO), 0.31, 0.014, accent, 36, 6)
+	k.luz(Color(0.3, 1.0, 0.4), 2.5).rbox(MeshKit.at(Vector3(0.1, 0.148, 0.16)), Vector3(0.03, 0.012, 0.03), 0.005, Color.WHITE, 1)
+	mt.tube(Vector3(-0.08, 0.12, 0.17), Vector3(-0.1, 0.34, 0.2), 0.006, black, 6)
+	mt.ball(Vector3(-0.1, 0.34, 0.2), 0.012, black, 8)
+	if MeshKit.fine():
+		for j in 12:
+			var a := TAU * j / 12.0
+			_bolt(mt, Vector3(cos(a) * 0.22, 0.09, sin(a) * 0.22), Vector3(cos(a) * 0.4, 1, sin(a) * 0.4).normalized(), 0.008)
+	# Brazos, motores, hélices y protectores.
+	for ai in 4:
+		var ang := deg_to_rad(45.0 + ai * 90.0)
+		var dir := Vector3(cos(ang), 0, sin(ang))
+		var tip := dir * 0.75
+		var perp := Vector3(-dir.z, 0, dir.x)
+		mt.tube(dir * 0.2, tip, 0.034, dark, 12)
+		mt.rbox(MeshKit.along(dir * 0.24, tip) * MeshKit.at(Vector3(0, 0.07, 0)), Vector3(0.1, 0.14, 0.08), 0.025, body, 2)
+		for t: float in [0.45, 0.62, 0.8]:
+			mt.ring(MeshKit.along(dir * t * 0.75, tip), 0.036, 0.007, black, 12, 4)
+		m.pipe([dir * 0.3 + Vector3(0, 0.035, 0), dir * 0.5 + Vector3(0, 0.05, 0), dir * 0.68 + Vector3(0, 0.035, 0)], 0.008, accent, 6)
+		# Motor con aletas de refrigeración.
+		mt.lathe(MeshKit.at(tip + Vector3(0, -0.05, 0)), [Vector2(0, 0), Vector2(0.05, 0), Vector2(0.066, 0.015), Vector2(0.066, 0.11), Vector2(0.05, 0.13), Vector2(0.02, 0.135), Vector2(0.02, 0.165), Vector2(0, 0.165)], dark, 20)
+		for y: float in [-0.02, 0.0, 0.02, 0.04]:
+			mt.ring(MeshKit.at(tip + Vector3(0, y, 0)), 0.067, 0.005, black, 20, 4)
+		mt.ball(tip + Vector3(0, 0.125, 0), 0.03, accent, 12, Vector3(1, 0.7, 1))
+		# Hélice: disco translúcido y dos palas con torsión.
+		k.cristal.lathe(MeshKit.at(tip + Vector3(0, 0.118, 0)), [Vector2(0.03, 0), Vector2(0.36, 0), Vector2(0.36, 0.004), Vector2(0.03, 0.004)], Color(0.8, 0.85, 0.9, 0.2), 32)
+		for b in 2:
+			var bx := MeshKit.at(tip + Vector3(0, 0.12, 0), Vector3(0, 30.0 + ai * 50.0 + b * 180.0, 0))
+			for sgm in 5:
+				var r0 := 0.03 + sgm * 0.064
+				mt.rbox(bx * MeshKit.at(Vector3(r0 + 0.032, 0, 0), Vector3(lerpf(22.0, 6.0, sgm / 4.0), 0, 0)), Vector3(0.068, 0.006, lerpf(0.06, 0.03, sgm / 4.0)), 0.002, black, 1)
+		# Protector de hélice con sus tirantes.
+		mt.ring(MeshKit.at(tip + Vector3(0, 0.1, 0)), 0.385, 0.01, body.darkened(0.1), 40, 6)
+		for sp: float in [-1.0, 1.0]:
+			var g := tip + (dir * 0.2 + perp * sp * 0.33).normalized() * 0.385 + Vector3(0, 0.1, 0)
+			mt.tube(tip + Vector3(0, -0.02, 0), g, 0.008, black, 6)
+		mt.tube(tip + Vector3(0, -0.02, 0), tip + dir * 0.385 + Vector3(0, 0.1, 0), 0.008, black, 6)
+		# Luz de posición en la punta del brazo.
+		var nav := Color(1.0, 0.15, 0.12) if dir.z > 0.0 else Color(0.2, 1.0, 0.35)
+		k.luz(nav, 3.0).ball(tip + Vector3(0, -0.062, 0), 0.022, nav, 8)
+	# Patines de aterrizaje.
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			mt.tube(Vector3(0.14 * sx, -0.08, 0.12 * sz), Vector3(0.24 * sx, -0.32, 0.16 * sz), 0.012, black, 8)
+		mt.tube(Vector3(0.24 * sx, -0.32, -0.26), Vector3(0.24 * sx, -0.32, 0.26), 0.014, black, 8)
+		for sz: float in [-1.0, 1.0]:
+			m.tube(Vector3(0.24 * sx, -0.32, 0.18 * sz), Vector3(0.24 * sx, -0.32, 0.27 * sz), 0.02, accent, 10, 0.006)
+	# Luz inferior con aro y cámara en cardán (delante, -Z).
+	mt.lathe(MeshKit.at(Vector3(0, -0.16, 0.03)), [Vector2(0.11, 0.06), Vector2(0.12, 0.03), Vector2(0.115, 0.0), Vector2(0.095, -0.012)], dark, 24)
+	k.luz(glow, 3.5).ball(Vector3(0, -0.17, 0.03), 0.1, glow, 20, Vector3(1, 0.85, 1))
+	mt.tube(Vector3(0, -0.1, -0.2), Vector3(0, -0.17, -0.2), 0.022, dark, 10)
+	mt.pipe([Vector3(-0.075, -0.24, -0.2), Vector3(-0.075, -0.17, -0.2), Vector3(0.075, -0.17, -0.2), Vector3(0.075, -0.24, -0.2)], 0.012, dark, 8)
+	mt.ball(Vector3(0, -0.24, -0.2), 0.058, black, 18)
+	mt.lathe(MeshKit.along(Vector3(0, -0.245, -0.24), Vector3(0, -0.26, -0.33)), [Vector2(0.04, 0), Vector2(0.04, 0.05), Vector2(0.034, 0.06), Vector2(0.026, 0.055)], dark, 16)
+	k.luz(Color(0.5, 0.7, 1.0), 1.5).ball(Vector3(0, -0.2525, -0.285), 0.027, Color(0.5, 0.7, 1.0), 12)
+	k.luz(Color(1.0, 0.15, 0.12), 3.0).ball(Vector3(0.04, -0.2, -0.235), 0.008, Color(1, 0.15, 0.12), 6)
+	return k.build("Dron")
+
+
+# ================================================================ PISTA
+
+## Polígono convexo (en XZ) encogido "d" hacia dentro.
+static func _inset(poly: PackedVector2Array, d: float) -> PackedVector2Array:
+	var n := poly.size()
+	var c := Vector2.ZERO
+	for p in poly:
+		c += p
+	c /= n
+	var out := PackedVector2Array()
+	for i in n:
+		var a := poly[(i - 1 + n) % n]
+		var b := poly[i]
+		var e := poly[(i + 1) % n]
+		var d0 := (b - a).normalized()
+		var d1 := (e - b).normalized()
+		var n0 := Vector2(-d0.y, d0.x)
+		if n0.dot(c - b) < 0.0:
+			n0 = -n0
+		var n1 := Vector2(-d1.y, d1.x)
+		if n1.dot(c - b) < 0.0:
+			n1 = -n1
+		var den := 1.0 + n0.dot(n1)
+		out.append(b + (n0 + n1) * d / maxf(den, 0.2))
+	return out
+
+
+## Recorta un polígono convexo con otro (los dos en XZ).
+static func _clip(poly: PackedVector2Array, clipper: PackedVector2Array) -> PackedVector2Array:
+	var c := Vector2.ZERO
+	for p in clipper:
+		c += p
+	c /= clipper.size()
+	var cur := poly
+	for i in clipper.size():
+		var a := clipper[i]
+		var b := clipper[(i + 1) % clipper.size()]
+		var nn := Vector2(-(b - a).y, (b - a).x).normalized()
+		if nn.dot(c - a) < 0.0:
+			nn = -nn
+		var nxt := PackedVector2Array()
+		for j in cur.size():
+			var p := cur[j]
+			var q := cur[(j + 1) % cur.size()]
+			var dp := nn.dot(p - a)
+			var dq := nn.dot(q - a)
+			if dp >= 0.0:
+				nxt.append(p)
+			if (dp >= 0.0) != (dq >= 0.0):
+				nxt.append(p.lerp(q, dp / (dp - dq)))
+		cur = nxt
+		if cur.size() < 3:
+			break
+	return cur
+
+
+static func _area(poly: PackedVector2Array) -> float:
+	var s := 0.0
+	for i in poly.size():
+		var a := poly[i]
+		var b := poly[(i + 1) % poly.size()]
+		s += a.x * b.y - a.y * b.x
+	return absf(s) * 0.5
+
+
+## Losa: prisma de base poligonal con la cara superior en y_top, canto en chaflán y junta alrededor.
+static func _slab(m: MeshKit, poly: PackedVector2Array, y_top: float, h: float, gap: float, bev: float, col: Color) -> void:
+	var outer := _inset(poly, gap)
+	var top := _inset(poly, gap + bev)
+	var n := poly.size()
+	var c := Vector2.ZERO
+	for p in top:
+		c += p
+	c /= n
+	var inside := Vector3(c.x, y_top - h, c.y)
+	for i in n:
+		var j := (i + 1) % n
+		var t0 := Vector3(top[i].x, y_top, top[i].y)
+		var t1 := Vector3(top[j].x, y_top, top[j].y)
+		var o0 := Vector3(outer[i].x, y_top - bev, outer[i].y)
+		var o1 := Vector3(outer[j].x, y_top - bev, outer[j].y)
+		m.tri(Vector3(c.x, y_top, c.y), t0, t1, UP, UP, UP, col)
+		m.flat(t0, t1, o1, inside, col.lightened(0.05))
+		m.flat(t0, o1, o0, inside, col.lightened(0.05))
+		var b0 := o0 - Vector3(0, h - bev, 0)
+		var b1 := o1 - Vector3(0, h - bev, 0)
+		m.flat(o0, o1, b1, inside, col.darkened(0.15))
+		m.flat(o0, b1, b0, inside, col.darkened(0.15))
+
+
+## Marca pintada: polígono convexo plano un pelo por encima de la losa.
+static func _mark(m: MeshKit, pts: Array, y: float, col: Color) -> void:
+	for i in range(1, pts.size() - 1):
+		var a: Vector2 = pts[0]
+		var b: Vector2 = pts[i]
+		var c: Vector2 = pts[i + 1]
+		m.tri(Vector3(a.x, y, a.y), Vector3(b.x, y, b.y), Vector3(c.x, y, c.y), UP, UP, UP, col)
+
+
+## Rectángulo pintado con centro, tamaño y giro (en grados).
+static func _mark_rect(m: MeshKit, center: Vector2, size: Vector2, y: float, col: Color, rot := 0.0) -> void:
+	var pts := []
+	for q: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		pts.append(center + (q * size * 0.5).rotated(deg_to_rad(rot)))
+	_mark(m, pts, y, col)
+
+
+## Baliza luminosa con brida atornillada, cuerpo, lente y jaula protectora.
+static func _beacon(k: ModelKit, pos: Vector3, light: Color) -> void:
+	var mt: MeshKit = k.metal
+	var X := MeshKit.at(pos)
+	mt.lathe(X, [Vector2(0.15, 0), Vector2(0.15, 0.02), Vector2(0.135, 0.032), Vector2(0.1, 0.032), Vector2(0.09, 0.06), Vector2(0.09, 0.13), Vector2(0.1, 0.14), Vector2(0.1, 0.16), Vector2(0.075, 0.17)],
+		Color(0.2, 0.21, 0.24), 20, false, [BOLT, BOLT, BOLT, BaseModels.PAINT, BaseModels.PAINT, BOLT, BOLT, BOLT])
+	var lm := k.luz(light, 3.0)
+	lm.lathe(X, [Vector2(0.075, 0.165), Vector2(0.08, 0.2), Vector2(0.075, 0.26), Vector2(0.055, 0.3), Vector2(0.025, 0.32), Vector2(0, 0.325)], light, 16, true)
+	for j in 6:
+		var a := TAU * j / 6.0
+		if MeshKit.fine():
+			_bolt(mt, pos + Vector3(cos(a) * 0.125, 0.03, sin(a) * 0.125), UP, 0.012)
+		if MeshKit.medium():
+			var d := Vector3(cos(a + 0.5), 0, sin(a + 0.5))
+			var cage := [pos + d * 0.1 + Vector3(0, 0.15, 0), pos + d * 0.105 + Vector3(0, 0.27, 0), pos + d * 0.06 + Vector3(0, 0.345, 0), pos + Vector3(0, 0.36, 0)]
+			for c in 3:
+				mt.tube(cage[c], cage[c + 1], 0.008, BOLT, 5)
+	mt.ring(MeshKit.at(pos + Vector3(0, 0.215, 0)), 0.105, 0.008, BOLT, 20, 5)
+	mt.ball(pos + Vector3(0, 0.36, 0), 0.02, BOLT, 8)
+
+
+## Plataforma de aterrizaje: losas con juntas, bordillo biselado con franjas, marcas pintadas, balizas,
+## rejillas, tapas de registro, focos, conos y calzos. La cara superior queda plana en y = 0,3.
+static func landing_pad(width := 17.0, depth := 10.0) -> Node3D:
+	var k := ModelKit.new()
+	var m: MeshKit = k.mate
+	var mt: MeshKit = k.metal
+	var w := width * 0.5
+	var d := depth * 0.5
+	var kc := 1.6
+	var top := 0.3
+	var paint := BaseModels.PAINT
+	var white := Color(0.9, 0.9, 0.88)
+	var py := top + 0.004
+	var outline := PackedVector2Array([Vector2(-w + kc, -d), Vector2(w - kc, -d), Vector2(w, -d + kc), Vector2(w, d - kc),
+		Vector2(w - kc, d), Vector2(-w + kc, d), Vector2(-w, d - kc), Vector2(-w, -d + kc)])
+	var cw := 0.36
+	var inner := _inset(outline, cw)
+
+	# Cuerpo de la plataforma (se ve en las juntas) y zócalo inferior.
+	_slab(m, outline, top - 0.04, 0.26, 0.06, 0.0, Color(0.12, 0.12, 0.14))
+	_slab(m, _inset(outline, -0.1), 0.07, 0.07, 0.0, 0.03, BaseModels.PAD.darkened(0.3))
+
+	# Bordillo biselado por tramos, con franjas de aviso pintadas, tornillos y juntas.
+	for i in 8:
+		var a := outline[i]
+		var b := outline[(i + 1) % 8]
+		var dir := (b - a).normalized()
+		var nin := (inner[i] - a + inner[(i + 1) % 8] - b).normalized()
+		nin = (nin - dir * nin.dot(dir)).normalized()
+		var length := a.distance_to(b)
+		var mid := (a + b) * 0.5 + nin * cw * 0.5
+		var X := Transform3D(Basis(Vector3(dir.x, 0, dir.y), UP, Vector3(dir.x, 0, dir.y).cross(UP)), Vector3(mid.x, top * 0.5 + 0.035, mid.y))
+		m.rbox(X, Vector3(length, top - 0.07, cw), 0.035, BaseModels.PAD.darkened(0.12), 2)
+		var out3 := -Vector3(nin.x, 0, nin.y)
+		var dir3 := Vector3(dir.x, 0, dir.y)
+		var cnt := maxi(int(round(length / 0.5)), 1)
+		var stp := length / cnt
+		for j in cnt:
+			var s0 := j * stp
+			var o := a + dir * s0
+			# Franja diagonal amarilla/negra sobre el bordillo.
+			var e0 := 0.06
+			var e1 := cw - 0.04
+			var sk := stp * 0.5
+			var q0 := o + nin * e0
+			var q1 := o + dir * sk + nin * e0
+			var q2 := o + dir * (sk + sk) + nin * e1
+			var q3 := o + dir * sk + nin * e1
+			_mark(m, [q0, q1, q2 if j < cnt - 1 else o + dir * stp + nin * e1, q3], py, paint)
+			# Tornillos y juntas verticales en la cara exterior.
+			var fp := Vector3(o.x, 0, o.y) + dir3 * stp * 0.5 + out3 * 0.002
+			if MeshKit.fine():
+				_bolt(mt, fp + Vector3(0, 0.2, 0), out3, 0.014)
+				_bolt(mt, fp + Vector3(0, 0.11, 0), out3, 0.014)
+			if j > 0 and j % 3 == 0:
+				m.rbox(Transform3D(X.basis, Vector3(o.x, top * 0.5 + 0.035, o.y) + out3 * 0.004), Vector3(0.025, top - 0.1, 0.02), 0.004, Color(0.12, 0.12, 0.14), 1)
+
+	# Losas con juntas; algunas se sustituyen por rejillas de drenaje.
+	var nx := maxi(int(round((width - cw * 2.0) / 1.02)), 2)
+	var nz := maxi(int(round((depth - cw * 2.0) / 1.02)), 2)
+	var cx := (width - cw * 2.0) / nx
+	var cz := (depth - cw * 2.0) / nz
+	for ix in nx:
+		for iz in nz:
+			var x0 := -w + cw + ix * cx
+			var z0 := -d + cw + iz * cz
+			var cell := PackedVector2Array([Vector2(x0, z0), Vector2(x0 + cx, z0), Vector2(x0 + cx, z0 + cz), Vector2(x0, z0 + cz)])
+			var poly := _clip(cell, inner)
+			if poly.size() < 3 or _area(poly) < 0.02:
+				continue
+			var full := _area(poly) > cx * cz * 0.98
+			var c := Vector3(x0 + cx * 0.5, top, z0 + cz * 0.5)
+			if full and (iz == 0 or iz == nz - 1) and ix % 3 == 1 and absf(c.x) > 1.3:
+				# Rejilla: marco, pletinas y foso oscuro.
+				_slab(m, poly, top - 0.07, 0.05, 0.03, 0.0, Color(0.05, 0.05, 0.06))
+				for sx: float in [-1.0, 1.0]:
+					mt.rbox(MeshKit.at(c + Vector3(sx * (cx * 0.5 - 0.05), -0.02, 0)), Vector3(0.05, 0.04, cz - 0.05), 0.008, BOLT, 1)
+					mt.rbox(MeshKit.at(c + Vector3(0, -0.02, sx * (cz * 0.5 - 0.05))), Vector3(cx - 0.15, 0.04, 0.05), 0.008, BOLT, 1)
+				var bars := int((cx - 0.14) / 0.055)
+				for j in bars:
+					_box(mt, MeshKit.at(c + Vector3(-cx * 0.5 + 0.1 + (j + 0.5) * (cx - 0.2) / bars, -0.016, 0)), Vector3(0.018, 0.032, cz - 0.14), Color(0.45, 0.47, 0.5))
+				for sz: float in [-0.25, 0.25]:
+					mt.rbox(MeshKit.at(c + Vector3(0, -0.03, sz * cz)), Vector3(cx - 0.14, 0.02, 0.03), 0.005, BOLT, 1)
+				continue
+			_slab(m, poly, top, 0.045, 0.014, 0.012, m.vary(BaseModels.PAD, 0.025) if (ix + iz) % 2 == 0 else m.vary(BaseModels.PAD.lightened(0.04), 0.025))
+			# Tornillos de anclaje en las esquinas de las losas enteras y textura antideslizante.
+			if full and MeshKit.fine():
+				for q: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+					mt.lathe(MeshKit.at(c + Vector3(q.x * (cx * 0.5 - 0.09), 0, q.y * (cz * 0.5 - 0.09))), [Vector2(0.024, -0.002), Vector2(0.024, 0.003), Vector2(0.016, 0.006), Vector2(0, 0.006)], BOLT, 5)
+
+	# Marcas pintadas: líneas discontinuas, círculo, H, flecha, esquinas y número.
+	for i in 9:
+		var x := lerpf(-w + 2.2, w - 2.2, i / 8.0)
+		var on_grate := false
+		for e: float in [-0.45, 0.45]:
+			var gi := int(floorf((x + e + w - cw) / cx))
+			if gi % 3 == 1 and absf(-w + cw + (gi + 0.5) * cx) > 1.3:
+				on_grate = true
+		if on_grate:
+			continue
+		for z: float in [-d + 0.62, d - 0.62]:
+			_mark_rect(m, Vector2(x, z), Vector2(0.9, 0.16), py, paint)
+	for i in 5:
+		var z := lerpf(-d + 2.0, d - 2.0, i / 4.0)
+		for x: float in [-w + 0.62, w - 0.62]:
+			_mark_rect(m, Vector2(x, z), Vector2(0.16, 0.9), py, paint)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			var cc := Vector2(sx * (w - 0.95), sz * (d - 0.95))
+			_mark_rect(m, cc, Vector2(0.16, 1.3), py, paint, 45.0 * sx * sz)
+	var R := minf(3.1, d - 1.7)
+	var seg := 96
+	for i in seg:
+		var a0 := TAU * i / seg
+		var a1 := TAU * (i + 1) / seg
+		_mark(m, [Vector2(cos(a0), sin(a0)) * (R - 0.1), Vector2(cos(a1), sin(a1)) * (R - 0.1), Vector2(cos(a1), sin(a1)) * (R + 0.1), Vector2(cos(a0), sin(a0)) * (R + 0.1)], py, paint)
+		if i % 4 < 2:
+			_mark(m, [Vector2(cos(a0), sin(a0)) * (R * 0.56), Vector2(cos(a1), sin(a1)) * (R * 0.56), Vector2(cos(a1), sin(a1)) * (R * 0.56 + 0.07), Vector2(cos(a0), sin(a0)) * (R * 0.56 + 0.07)], py, white)
+	var hs := R * 0.36
+	for sx: float in [-1.0, 1.0]:
+		_mark_rect(m, Vector2(sx * hs * 0.62, 0), Vector2(hs * 0.3, hs * 2.0), py, white)
+	_mark_rect(m, Vector2.ZERO, Vector2(hs * 1.0, hs * 0.3), py, white)
+	_mark(m, [Vector2(0, -R - 1.1), Vector2(0.4, -R - 0.45), Vector2(-0.4, -R - 0.45)], py, paint)
+	for i in 4:
+		var a := TAU * (i + 0.5) / 4.0
+		_mark_rect(m, Vector2(cos(a), sin(a)) * (R + 0.45), Vector2(0.5, 0.12), py, white, rad_to_deg(a))
+	# Número de pista "01" junto a la esquina.
+	var num := Vector2(-w + 2.3, d - 1.75)
+	for q in [[-0.5, 0.0, 0.12, 0.8], [-0.14, 0.0, 0.12, 0.8], [-0.32, -0.34, 0.48, 0.12], [-0.32, 0.34, 0.48, 0.12], [0.3, 0.0, 0.12, 0.8], [0.19, -0.3, 0.2, 0.12]]:
+		_mark_rect(m, num + Vector2(q[0], q[1]), Vector2(q[2], q[3]), py, white)
+
+	# Luces empotradas alrededor del círculo y anillas de amarre.
+	for i in 16:
+		var a := TAU * (i + 0.5) / 16.0
+		var p := Vector3(cos(a) * (R + 0.42), top, sin(a) * (R + 0.42))
+		if absf(p.z) > d - cw - 0.3:
+			continue
+		mt.lathe(MeshKit.at(p), [Vector2(0.085, -0.002), Vector2(0.085, 0.006), Vector2(0.07, 0.01), Vector2(0.05, 0.01)], BOLT, 16)
+		k.luz(BaseModels.GLOW, 2.2).lathe(MeshKit.at(p), [Vector2(0.05, 0.009), Vector2(0.03, 0.014), Vector2(0, 0.015)], BaseModels.GLOW, 12, true)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			for q: Vector2 in [Vector2(w - 2.6, d - 1.45), Vector2(w * 0.4, d - 1.45)]:
+				var p := Vector3(q.x * sx, top, q.y * sz)
+				mt.lathe(MeshKit.at(p), [Vector2(0.11, -0.002), Vector2(0.11, 0.005), Vector2(0.09, 0.008), Vector2(0.03, 0.008), Vector2(0.025, 0.004), Vector2(0, 0.004)], Color(0.2, 0.21, 0.24), 16)
+				mt.ring(MeshKit.at(p + Vector3(0, 0.012, 0), Vector3(0, 0, 12)), 0.06, 0.009, Color(0.6, 0.62, 0.66), 16, 5)
+
+	# Tapas de registro con relieve antideslizante y tornillos.
+	for q: Vector2 in [Vector2(-w + 1.9, -d + 1.5), Vector2(w - 1.9, d - 1.5), Vector2(w - 3.4, -d + 1.45), Vector2(-w * 0.3, d - 1.4)]:
+		var p := Vector3(q.x, top, q.y)
+		mt.lathe(MeshKit.at(p), [Vector2(0.36, -0.002), Vector2(0.36, 0.006), Vector2(0.33, 0.01), Vector2(0.3, 0.01), Vector2(0.295, 0.006), Vector2(0.285, 0.006), Vector2(0.28, 0.01), Vector2(0, 0.01)], Color(0.24, 0.25, 0.28), 32)
+		for j in 5:
+			for i2 in 5:
+				var o := Vector3((j - 2) * 0.095, 0.012, (i2 - 2) * 0.095)
+				if o.length() < 0.25:
+					mt.rbox(MeshKit.at(p + o, Vector3(0, 45 if (j + i2) % 2 == 0 else -45, 0)), Vector3(0.07, 0.008, 0.02), 0.003, Color(0.3, 0.31, 0.35), 1)
+		if MeshKit.fine():
+			for j in 8:
+				_bolt(mt, p + Vector3(cos(TAU * j / 8.0) * 0.315, 0.008, sin(TAU * j / 8.0) * 0.315), UP, 0.011)
+
+	# Balizas: en los vértices y repartidas por los lados largos.
+	var spots := []
+	for i in 8:
+		spots.append(outline[i].lerp(inner[i], 0.5))
+	var along_n := maxi(int(round((width - 2.0 * kc) / 2.6)), 1)
+	for j in range(1, along_n):
+		var x := lerpf(-w + kc, w - kc, float(j) / along_n)
+		spots.append(Vector2(x, -d + cw * 0.5))
+		spots.append(Vector2(x, d - cw * 0.5))
+	var side_n := maxi(int(round((depth - 2.0 * kc) / 2.6)), 1)
+	for j in range(1, side_n):
+		var z := lerpf(-d + kc, d - kc, float(j) / side_n)
+		spots.append(Vector2(-w + cw * 0.5, z))
+		spots.append(Vector2(w - cw * 0.5, z))
+	for i in spots.size():
+		var s: Vector2 = spots[i]
+		_beacon(k, Vector3(s.x, top, s.y), BaseModels.GLOW if i >= 8 else Color(1.0, 0.72, 0.3))
+
+	# Focos en los cuatro chaflanes: base atornillada, mástil, caja de conexiones y dos proyectores hacia el centro.
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			var base := Vector3(sx * (w - kc * 0.5 - 0.13), top, sz * (d - kc * 0.5 - 0.13))
+			var to_c := Vector3(-base.x, 0, -base.z).normalized()
+			var side := to_c.cross(UP)
+			mt.rbox(MeshKit.at(base + Vector3(0, 0.015, 0), Vector3(0, 45, 0)), Vector3(0.3, 0.03, 0.3), 0.01, Color(0.2, 0.21, 0.24), 2)
+			if MeshKit.fine():
+				for j in 4:
+					_bolt(mt, base + Vector3(cos(TAU * j / 4.0) * 0.16, 0.03, sin(TAU * j / 4.0) * 0.16), UP, 0.014)
+			mt.tube(base, base + Vector3(0, 0.95, 0), 0.035, BaseModels.METAL_DARK, 12, 0.006)
+			for y: float in [0.06, 0.5, 0.93]:
+				mt.ring(MeshKit.at(base + Vector3(0, y, 0)), 0.037, 0.009, BOLT, 12, 5)
+			mt.rbox(MeshKit.at(base + Vector3(0, 0.3, 0) - to_c * 0.06, Vector3(0, 45 * sx * sz, 0)), Vector3(0.14, 0.2, 0.08), 0.015, paint.darkened(0.15), 2)
+			m.pipe([base - to_c * 0.09 + Vector3(0, 0.22, 0), base - to_c * 0.12 + Vector3(0, 0.1, 0), base - to_c * 0.2 + Vector3(0, 0.02, 0)], 0.012, RUBBER, 6)
+			mt.tube(base + Vector3(0, 0.9, 0) - side * 0.26, base + Vector3(0, 0.9, 0) + side * 0.26, 0.022, BaseModels.METAL_DARK, 10, 0.005)
+			for e: float in [-1.0, 1.0]:
+				var hp := base + Vector3(0, 0.92, 0) + side * 0.2 * e
+				var aim := (to_c + Vector3(0, -0.45, 0)).normalized()
+				var hx := aim.cross(UP).normalized()
+				var H := Transform3D(Basis(hx, (aim * -1.0).cross(hx), aim * -1.0), hp + aim * 0.05 + Vector3(0, 0.07, 0))
+				mt.rbox(H, Vector3(0.24, 0.17, 0.12), 0.02, Color(0.2, 0.21, 0.24), 2)
+				k.luz(Color(1.0, 0.96, 0.85), 3.0).rbox(H * MeshKit.at(Vector3(0, 0, -0.062)), Vector3(0.2, 0.13, 0.012), 0.004, Color.WHITE, 1)
+				mt.rbox(H * MeshKit.at(Vector3(0, 0.09, -0.07)), Vector3(0.25, 0.012, 0.1), 0.004, Color(0.2, 0.21, 0.24), 1)
+				for j in 5:
+					mt.rbox(H * MeshKit.at(Vector3(-0.09 + j * 0.045, 0, 0.068)), Vector3(0.012, 0.15, 0.03), 0.004, BOLT, 1)
+				mt.tube(hp + Vector3(0, -0.02, 0), hp + Vector3(0, 0.03, 0), 0.016, BOLT, 8)
+
+	# Conos de señalización y calzos guardados junto al borde.
+	var cone_at := [Vector2(-w + 1.25, -d + 2.5), Vector2(-w + 1.25, -d + 2.95), Vector2(w - 1.25, d - 2.5), Vector2(w - 1.7, -d + 1.1), Vector2(-w + 3.1, d - 0.95)]
+	for q: Vector2 in cone_at:
+		var p := Vector3(q.x, top, q.y)
+		m.rbox(MeshKit.at(p + Vector3(0, 0.015, 0), Vector3(0, m.rand(0, 90), 0)), Vector3(0.3, 0.03, 0.3), 0.012, Color(0.12, 0.12, 0.14), 2)
+		m.lathe(MeshKit.at(p), [Vector2(0.115, 0.03), Vector2(0.092, 0.15), Vector2(0.074, 0.25), Vector2(0.056, 0.34), Vector2(0.035, 0.45), Vector2(0.028, 0.47), Vector2(0, 0.47)],
+			Color(0.95, 0.45, 0.1), 20, false, [Color(0.95, 0.45, 0.1), white, Color(0.95, 0.45, 0.1), white, Color(0.95, 0.45, 0.1), Color(0.95, 0.45, 0.1)])
+	for j in 3:
+		var p := Vector3(w - 1.15, top, -d + 2.3 + j * 0.42)
+		var ch := PackedVector3Array([Vector3(-0.11, 0, -0.16), Vector3(0.11, 0, -0.16), Vector3(0.11, 0, 0.16), Vector3(-0.11, 0, 0.16)])
+		var ch2 := PackedVector3Array([Vector3(-0.1, 0.17, -0.15), Vector3(0.1, 0.17, -0.15), Vector3(0.1, 0.05, 0.14), Vector3(-0.1, 0.05, 0.14)])
+		var X := MeshKit.at(p, Vector3(0, 90 + j * 9, 0))
+		for i in 4:
+			var i2 := (i + 1) % 4
+			m.flat(X * ch[i], X * ch[i2], X * ch2[i2], X * Vector3(0, 0.05, 0), paint.darkened(0.05 * (i % 2)))
+			m.flat(X * ch[i], X * ch2[i2], X * ch2[i], X * Vector3(0, 0.05, 0), paint.darkened(0.05 * (i % 2)))
+		m.flat(X * ch2[0], X * ch2[1], X * ch2[2], X * Vector3(0, 0.05, 0), paint.lightened(0.08))
+		m.flat(X * ch2[0], X * ch2[2], X * ch2[3], X * Vector3(0, 0.05, 0), paint.lightened(0.08))
+		for i in 4:
+			m.rbox(X * MeshKit.at(Vector3(0, 0.155 - i * 0.03, -0.11 + i * 0.07), Vector3(-22, 0, 0)), Vector3(0.2, 0.012, 0.03), 0.004, Color(0.12, 0.12, 0.14), 1)
+		if j > 0:
+			m.pipe([p + Vector3(0, 0.1, -0.02), p + Vector3(0.1, 0.02, -0.2), p + Vector3(0, 0.1, -0.4)], 0.01, Color(0.75, 0.7, 0.55), 6)
+	return k.build("Pista")
