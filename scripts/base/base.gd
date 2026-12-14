@@ -43,6 +43,7 @@ var _bulk_rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	add_to_group("base_scene")
+	_apply_new_look()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	GameState.location = "base"
 	GameState.location_provider = _capture_location
@@ -59,6 +60,40 @@ func _ready() -> void:
 		_show_intro.call_deferred()
 	else:
 		_show_help_first_time.call_deferred()
+
+
+## Aspecto de la base (guía de estilo): oculta lo visual antiguo de la escena y monta
+## la isla y el decorado por código. Lo que se usa sigue en su sitio.
+func _apply_new_look() -> void:
+	for path in ["Ground/Mesh", "Pad", "PadRing", "Stars", "Planet", "Habitat/Floor", "Habitat/Roof",
+			"Habitat/Pillar1", "Habitat/Pillar2", "Habitat/Pillar3", "Habitat/Pillar4", "Habitat/Lamp",
+			"FactoryMachine/Mesh", "FactoryMachine/Chimney", "StorageChest/Mesh"]:
+		var node := get_node_or_null(path)
+		if node != null:
+			node.visible = false
+	for i in range(1, 5):
+		var shape := get_node_or_null("Habitat/PillarShape%d" % i) as CollisionShape3D
+		if shape != null:
+			shape.disabled = true
+	BaseScenery.build(self)
+	BaseScenery.setup_sky(self, environment)
+	var machine := BaseModels.machine()
+	machine.scale = Vector3.ONE * 1.25
+	$FactoryMachine.add_child(machine)
+	$StorageChest.add_child(BaseModels.storage_box())
+	sun.directional_shadow_max_distance = 140.0
+
+
+func _physics_process(_delta: float) -> void:
+	keep_on_island()
+
+
+## El personaje no puede salir andando de la isla.
+func keep_on_island() -> void:
+	var pos: Vector3 = character.global_position
+	var inside := BaseScenery.clamp_to_island(pos)
+	if not inside.is_equal_approx(pos):
+		character.global_position = inside
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -100,11 +135,11 @@ func _process(delta: float) -> void:
 	if ready != "":
 		stats.text += "\n" + ready
 	bar.show_slots(character.slot_labels(), character.selected_slot())
-	# Luz del día.
+	# Luz del día: clara casi todo el día; más baja y cálida al amanecer y al anochecer, nunca a oscuras.
 	var d := clock.daylight()
-	sun.light_energy = lerpf(0.05, 1.3, d)
-	sun.light_color = Color(1.0, 0.6, 0.4).lerp(Color(1.0, 0.96, 0.88), d)
-	environment.ambient_light_energy = lerpf(0.12, 0.45, d)
+	sun.light_energy = lerpf(0.5, 1.25, d)
+	sun.light_color = Color(1.0, 0.72, 0.5).lerp(Color(1.0, 0.97, 0.9), d)
+	environment.ambient_light_energy = lerpf(0.42, 0.62, d)
 	_warning_time -= delta
 	if _warning_time <= 0.0:
 		warning_label.text = ""

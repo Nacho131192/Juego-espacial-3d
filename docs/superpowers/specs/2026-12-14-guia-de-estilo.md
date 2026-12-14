@@ -1,17 +1,27 @@
 # Guía de estilo visual
 
-Fecha: 2026-12-14 · Estado: **aprobada por el autor** (estilo A, base con luz de atardecer).
+Fecha: 2026-12-14 · Estado: **aprobada por el autor** (estilo A). Revisada el mismo día: la base sigue una imagen de referencia del autor y tiene **luz de día**.
+
+## Referencia de la base
+
+El autor eligió esta ilustración como aspecto de la base, y quiere el mismo ambiente en todo el juego: [`docs/referencias/base_referencia.jpg`](../../referencias/base_referencia.jpg).
+
+- Es una isla flotante de bajo poligonaje: hierba, caminos de tierra, borde rojizo y roca por debajo.
+- Edificios reconocibles por su silueta: granero, silo, molino, cúpulas geodésicas, fábrica con chimeneas, depósitos, paneles solares y pista de aterrizaje.
+- Luz de día clara y suave, colores vivos, cielo estrellado con un planeta de anillos.
+- Los modelos están hechos por código en `scripts/visual/base_models.gd` (una función por modelo) y la base se monta en `scripts/base/base_scenery.gd`. Para sustituir un modelo por uno hecho en Blender, basta con cambiar su función.
+- La cámara del juego no cambia (tercera persona): la ilustración es una vista desde arriba que sirve de guía.
 
 Sale de la prueba de estilo en `pruebas_estilo/`. Allí están el código de muestra (`estilo.gd`) y las capturas (`capturas/A_espacio.png`, `capturas/A_base.png`). La prueba es desechable: lo que sirva pasará a `scripts/visual/` cuando se use en el juego.
 
 ## Intención
 
-Un aspecto **pulido y coherente, hecho con código**, que dé al espacio un tono épico (cercano a Star Wars) y a la base la calidez de una granja al atardecer. No se busca realismo: se busca que cada imagen se lea bien y tenga ambiente.
+Un aspecto **pulido y coherente, hecho con código**, que dé al espacio un tono épico (cercano a Star Wars) y a la base la calidez de una granja a plena luz del día. No se busca realismo: se busca que cada imagen se lea bien y tenga ambiente.
 
 ## Decisiones del autor
 
 - Estilo **A: bajo poligonaje cinematográfico**.
-- La luz normal del día en la base es de **atardecer**.
+- La luz normal del día en la base es **de día**, como en la imagen de referencia. (Antes se había elegido atardecer; el autor lo cambió al ver la referencia.)
 
 ## Reglas
 
@@ -26,12 +36,12 @@ Un aspecto **pulido y coherente, hecho con código**, que dé al espacio un tono
 - **Acentos:** naranja (#F26B1F) para franjas y detalles de naves; azul de motor (#59B3FF) para toberas y luces técnicas.
 - **Luces emisivas** (ventanas, motores, balizas, cultivos especiales) con energía de 4 a 8, para que activen el resplandor. Pocas y bien puestas.
 - **Espacio:** fondo casi negro azulado, nebulosas en verde azulado y óxido, planetas con bandas y una atmósfera que brilla en el borde.
-- **Base al atardecer:** horizonte naranja y cielo azul profundo arriba; verdes oliva saturados; tierra marrón rojiza; árboles en verde azulado y granate; piedra gris cálida.
+- **Base de día:** hierba verde viva, caminos de tierra clara, borde y paredes de roca rojiza, madera marrón con marcos claros, metal gris claro con franjas oscuras, cristal verdoso y luces azul turquesa.
 - Cada sistema estelar define en su ficha los colores de su cielo y de su planeta principal, dentro de esta familia.
 
 ### Iluminación
 - **Espacio:** un sol cálido con sombras (energía unos 2.4), una luz de contraluz fría sin disco en el cielo (unos 0.35) y una luz ambiental muy baja (unos 0.12).
-- **Base:** sol bajo (unos 16° sobre el horizonte, energía 1.5) con sombras largas, luz ambiental del cielo baja (0.35), niebla ligera con perspectiva aérea (densidad unos 0.002) y luces cálidas en farolas y ventanas.
+- **Base:** sol alto con sombras (energía de 0,5 al amanecer a 1,25 a mediodía), luz ambiental azulada clara (de 0,42 a 0,62) y sin niebla. Nunca queda a oscuras. Ventanas con luz cálida.
 
 ### Posprocesado
 - Corrección de tono AgX, exposición 1.1.

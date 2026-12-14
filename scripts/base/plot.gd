@@ -11,6 +11,12 @@ const CROP_COLORS := {
 	"flor": Color(0.75, 0.4, 1.0),
 }
 
+## Forma de la planta de cada cultivo (ver BaseModels.crop).
+const CROP_SHAPES := {
+	"brote": "brote", "calabaza": "calabaza", "helecho": "helecho", "trigo": "maiz",
+	"baya": "arbusto", "raiz": "zanahoria", "flor": "flor",
+}
+
 ## Semilla recuperada al cosechar: cada parcela tira su propia suerte.
 static var _rng := RandomNumberGenerator.new()
 
@@ -20,17 +26,28 @@ static var _rng := RandomNumberGenerator.new()
 @onready var plant: MeshInstance3D = $Plant
 @onready var rubble: Node3D = $Rubble
 
+## Las nueve plantas de la parcela (se montan según el cultivo) y la señal de «lista».
+var plants: Node3D
+var ready_marker: MeshInstance3D
+
 var _soil_mat: StandardMaterial3D
-var _plant_mat: StandardMaterial3D
+var _shown_crop := ""
 
 
 func _ready() -> void:
 	add_to_group("plots")
 	_soil_mat = StandardMaterial3D.new()
 	soil.material_override = _soil_mat
-	_plant_mat = StandardMaterial3D.new()
-	_plant_mat.emission_enabled = true
-	plant.material_override = _plant_mat
+	plant.visible = false   # El modelo antiguo (una bola) ya no se usa.
+	# Marco de madera alrededor de la tierra.
+	LowPoly.add(self, LowPoly.box(Vector3(2.3, 0.3, 2.3)), LowPoly.mat(BaseModels.WOOD.darkened(0.15)), Vector3(0, 0.08, 0))
+	plants = Node3D.new()
+	plants.name = "Plantas"
+	plants.position = Vector3(0, 0.25, 0)
+	add_child(plants)
+	# Rombo luminoso que flota sobre la parcela cuando se puede cosechar.
+	ready_marker = LowPoly.add(self, LowPoly.cyl(0.0, 0.16, 0.3, 4), LowPoly.mat(BaseModels.PAINT, 0, 0.4, 2.5), Vector3(0, 1.9, 0), Vector3(180, 0, 0))
+	ready_marker.visible = false
 	GameState.day_started.connect(func(_d): refresh())
 	refresh()
 
@@ -100,16 +117,32 @@ func refresh() -> void:
 			_soil_mat.albedo_color = Color(0.35, 0.3, 0.27)
 		_:
 			_soil_mat.albedo_color = Color(0.22, 0.15, 0.1) if p.watered else Color(0.4, 0.28, 0.18)
-	plant.visible = p.state == Farm.PlotState.PLANTED
-	if plant.visible:
-		var c := GameState.content.crop(p.crop_id)
+	var crop_id: String = p.crop_id if p.state == Farm.PlotState.PLANTED else ""
+	if crop_id != _shown_crop:
+		_shown_crop = crop_id
+		_build_plants(crop_id)
+	ready_marker.visible = false
+	if crop_id != "":
+		var c := GameState.content.crop(crop_id)
 		var growth := clampf(float(p.days_grown) / c.days_to_grow, 0.0, 1.0)
-		var ready := farm.is_ready(index)
-		var col: Color = CROP_COLORS.get(p.crop_id, Color.GREEN)
-		_plant_mat.albedo_color = col
-		_plant_mat.emission = col
-		_plant_mat.emission_energy_multiplier = 1.5 if ready else 0.2
-		plant.scale = Vector3.ONE * lerpf(0.25, 1.0, growth)
+		plants.scale = Vector3.ONE * lerpf(0.3, 1.0, growth)
+		ready_marker.visible = farm.is_ready(index)
+
+
+## Monta las nueve plantas del cultivo (o ninguna si la parcela no está plantada).
+func _build_plants(crop_id: String) -> void:
+	for c in plants.get_children():
+		plants.remove_child(c)
+		c.queue_free()
+	if crop_id == "":
+		return
+	var shape: String = CROP_SHAPES.get(crop_id, "brote")
+	var tint: Color = CROP_COLORS.get(crop_id, Color.GREEN)
+	for i in 9:
+		var model := BaseModels.crop(shape, index * 9 + i, tint)
+		model.position = Vector3((i % 3 - 1) * 0.62, 0, (i / 3 - 1) * 0.62)
+		model.rotation.y = (index * 7 + i * 3) * 0.9
+		plants.add_child(model)
 
 
 func _warn(text: String) -> void:
