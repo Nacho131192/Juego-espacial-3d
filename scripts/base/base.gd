@@ -6,7 +6,8 @@ const TransferUI := preload("res://scenes/ui/transfer_ui.tscn")
 const FactoryUI := preload("res://scenes/ui/factory_ui.tscn")
 const DialogUI := preload("res://scenes/ui/dialog_ui.tscn")
 
-const INTRO_TITLE := "Una carta para ti"
+const INTRO_EYEBROW := "Una carta para ti"
+const INTRO_TITLE := "Del tío Orvan"
 const INTRO_TEXT := """Hola, %s:
 
 Si estás leyendo esto, la base ya es tuya. No es gran cosa: un huerto medio enterrado en escombros, una fábrica que todavía funciona si le hablas con cariño y una nave vieja que te llevará adonde haga falta.
@@ -188,10 +189,10 @@ func open_factory() -> void:
 	ui.open()
 
 
-func show_dialog(title: String, text: String) -> Node:
+func show_dialog(title: String, text: String, eyebrow := "") -> Node:
 	var ui = DialogUI.instantiate()
 	_open_modal(ui)
-	ui.show_text(title, text)
+	ui.show_text(title, text, eyebrow)
 	return ui
 
 
@@ -209,7 +210,7 @@ func _on_modal_closed() -> void:
 
 
 func _show_intro() -> void:
-	var ui := show_dialog(INTRO_TITLE, INTRO_TEXT % GameState.player_name)
+	var ui := show_dialog(INTRO_TITLE, INTRO_TEXT % GameState.player_name, INTRO_EYEBROW)
 	ui.closed.connect(func():
 		GameState.flags["intro_seen"] = true
 		_show_help_first_time.call_deferred())

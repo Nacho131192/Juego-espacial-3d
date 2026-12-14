@@ -65,6 +65,21 @@ func test_key_chip_and_eyebrow() -> void:
 	e.free()
 
 
+func test_modal_has_stripe_and_footer() -> void:
+	var ui: Control = preload("res://scripts/ui/modal_panel.gd").new()
+	var stripes := ui.find_children("*", "Control", true, false).filter(
+		func(c: Node) -> bool: return c is UiStyle.HazardStripe)
+	assert_eq(stripes.size(), 1, "la ventana no tiene franja")
+	assert_true(ui.eyebrow_label != null, "falta el rótulo")
+	ui.set_footer("x", [["Esc", "cerrar"]])
+	var texts: Array[String] = []
+	for l in ui.footer.find_children("*", "Label", true, false):
+		texts.append((l as Label).text)
+	assert_true("Esc" in texts, "sin chip de Esc: %s" % [texts])
+	assert_true("x" in texts, "sin texto del pie: %s" % [texts])
+	ui.free()
+
+
 func test_stripe_and_bar_are_controls() -> void:
 	var s := UiStyle.hazard_stripe()
 	assert_eq(s.custom_minimum_size.y, 8.0)

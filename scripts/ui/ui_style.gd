@@ -151,8 +151,9 @@ static func style_button(b: Button, kind := "primary") -> void:
 
 
 ## Franja de peligro naranja con rayas a 135°.
-static func hazard_stripe(height := 8) -> Control:
+static func hazard_stripe(height := 8, bevel := 0) -> Control:
 	var s := HazardStripe.new()
+	s.bevel = bevel
 	s.custom_minimum_size = Vector2(0, height)
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -298,15 +299,25 @@ static func make_theme() -> Theme:
 
 
 class HazardStripe extends Control:
+	var bevel := 0
+
 	func _draw() -> void:
+		# Como en las maquetas: rayas naranjas de 18 px y huecos de 12 px, a 135°.
+		# Si va arriba de una placa biselada, se recortan las esquinas (bevel).
 		var h := size.y
-		draw_rect(Rect2(Vector2.ZERO, size), UiStyle.ORANGE)
-		var step := h * 2.0
+		var w := size.x
+		var b := float(bevel)
+		var outline := PackedVector2Array([Vector2(b, 0), Vector2(w - b, 0),
+			Vector2(w - b + h, h), Vector2(b - h, h)]) if b > 0.0 else PackedVector2Array([
+			Vector2.ZERO, Vector2(w, 0), Vector2(w, h), Vector2(0, h)])
+		var step := 30.0 * sqrt(2.0)
+		var band := 18.0 * sqrt(2.0)
 		var x := -h
-		while x < size.x + h:
+		while x < w + h:
 			var pts := PackedVector2Array([
-				Vector2(x, h), Vector2(x + h, 0), Vector2(x + h * 1.8, 0), Vector2(x + h * 0.8, h)])
-			draw_colored_polygon(pts, Color("#1A0E06"))
+				Vector2(x, 0), Vector2(x + band, 0), Vector2(x + band + h, h), Vector2(x + h, h)])
+			for poly in Geometry2D.intersect_polygons(pts, outline):
+				draw_colored_polygon(poly, UiStyle.ORANGE)
 			x += step
 
 	func _notification(what: int) -> void:

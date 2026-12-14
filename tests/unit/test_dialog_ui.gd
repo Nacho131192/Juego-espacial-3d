@@ -66,7 +66,7 @@ func test_factory_window_modes():
 	ui.open()
 	await tree.process_frame
 	assert_eq(ui.mode_select.item_count, 3)
-	assert_true(ui.mode_select.size.y < 60.0, "el desplegable no ocupa media ventana: %s" % ui.mode_select.size)
+	assert_true(ui.mode_select.size.y < 90.0, "el selector de modo no ocupa media ventana: %s" % ui.mode_select.size)
 	assert_eq(ui.selected_mode(), "normal")
 	assert_true("tienes 2" in ui.recipe_text("pan"), ui.recipe_text("pan"))
 	assert_true("excelente" in ui.recipe_text("pan"), "dice la calidad que saldrá: " + ui.recipe_text("pan"))

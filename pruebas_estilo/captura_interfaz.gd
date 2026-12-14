@@ -1,0 +1,79 @@
+extends SceneTree
+# Capturas de la interfaz en estilo C, para compararlas con las maquetas del lienzo.
+# Uso: godot --path . -s res://pruebas_estilo/captura_interfaz.gd -- <pantalla> <salida.png> [ancho alto]
+# Pantallas: pasar, fabrica, carta, base, espacio, vender, comprar, taller, mapa, sistema,
+#            ayuda, dormir, salto, menu.
+func _initialize() -> void:
+	await process_frame
+	var args := OS.get_cmdline_user_args()
+	var what: String = args[0]
+	root.size = Vector2i(int(args[2]), int(args[3])) if args.size() >= 4 else Vector2i(1600, 900)
+	MeshKit.set_quality(0, false)
+	var gs = root.get_node("GameState")
+	gs.new_game("Nacho")
+	gs.running = false
+	gs.credits = 3249
+	gs.flags["help_seen_space"] = true
+	gs.flags["help_seen_base"] = true
+	gs.flags["intro_seen"] = what != "carta"
+	gs.backpack.add("calabaza_vacio#1", 9)
+	gs.backpack.add("semilla_trigo", 3)
+	gs.hold.add("pan_estelar#1", 6)
+	gs.hold.add("cobre", 3)
+	gs.storage.add("trigo_solar#2", 4)
+	gs.storage.add("hierro", 6)
+	for id in ["yunque", "cuna_verde", "escarcha"]:
+		gs.visited.append(id)
+	var s: Node
+	match what:
+		"pasar", "fabrica", "carta", "base", "dormir":
+			gs.backpack.add("semilla_brote", 6)
+			for i in 4:
+				gs.farm.till(i)
+				gs.farm.plant(i, "semilla_brote", gs.backpack)
+			for d in 6:
+				gs.farm.advance_day()
+			s = load("res://scenes/base/base.tscn").instantiate()
+			root.add_child(s)
+			for i in 5:
+				await process_frame
+			if what == "pasar":
+				s.open_transfer(gs.backpack, "Mochila", gs.hold, "Bodega de la nave")
+			elif what == "fabrica":
+				gs.start_factory("pan", 2, "normal")
+				gs.factory.advance(60.0)
+				s.open_factory()
+			elif what == "dormir":
+				root.get_node("SceneManager").flash_message("Buenas noches", 60.0,
+					["Partida guardada", "La fábrica terminó: Pan estelar ×2"])
+		"espacio", "mapa", "sistema", "ayuda", "salto":
+			gs.arrival = "base"
+			gs.location = "space"
+			s = load("res://scenes/space/space.tscn").instantiate()
+			root.add_child(s)
+			for i in 5:
+				await process_frame
+			if what == "mapa":
+				var m = s.open_galaxy_map()
+				await process_frame
+				m.select("yunque")
+			elif what == "sistema" and s.has_method("open_system_panel"):
+				s.open_system_panel()
+			elif what == "ayuda":
+				root.get_node("ControlsHelp").open("space")
+		"vender", "comprar", "taller":
+			gs.location = "station"
+			s = load("res://scenes/station/station.tscn").instantiate()
+			root.add_child(s)
+			for i in 5:
+				await process_frame
+			if s.has_method("show_tab"):
+				s.show_tab(["vender", "comprar", "taller"].find(what))
+		"menu":
+			s = load("res://scenes/menu/main_menu.tscn").instantiate()
+			root.add_child(s)
+	for i in 30:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(args[1])
+	quit()
