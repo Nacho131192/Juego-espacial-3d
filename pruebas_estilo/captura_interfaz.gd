@@ -47,9 +47,11 @@ func _initialize() -> void:
 				root.get_node("SceneManager").flash_message("Buenas noches", 60.0,
 					["Partida guardada", "La fábrica terminó: Pan estelar ×2"])
 		"espacio", "mapa", "sistema", "ayuda", "salto":
-			gs.arrival = "base"
+			gs.system_id = "velo_violeta"
+			gs.arrival = "jump"
 			gs.location = "space"
-			s = load("res://scenes/space/space.tscn").instantiate()
+			gs.hull = 82
+			s = load("res://scenes/space/system.tscn").instantiate()
 			root.add_child(s)
 			for i in 5:
 				await process_frame
