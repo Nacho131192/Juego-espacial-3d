@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="SystemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/belt_data.gd" id="1_8crkn"]
+[ext_resource type="Script" path="res://scripts/data/planet_data.gd" id="2_c1ua1"]
+[ext_resource type="Script" path="res://scripts/data/system_data.gd" id="3_qjn8u"]
+[ext_resource type="Script" path="res://scripts/data/station_data.gd" id="4_uu8qn"]
+
+[sub_resource type="Resource" id="Resource_daret"]
+script = ExtResource("1_8crkn")
+display_name = "Campo de Cuna"
+center = Vector3(3000, 0, -9000)
+
+[sub_resource type="Resource" id="Resource_pq887"]
+script = ExtResource("2_c1ua1")
+display_name = "Cuna"
+kind = "oceanico"
+position = Vector3(0, 0, -6000)
+radius = 900.0
+color_a = Color(0.2, 0.5, 0.7, 1)
+color_b = Color(0.3, 0.6, 0.35, 1)
+
+[sub_resource type="Resource" id="Resource_0elc4"]
+script = ExtResource("2_c1ua1")
+display_name = "Brote"
+position = Vector3(9000, 500, 4000)
+color_a = Color(0.55, 0.5, 0.35, 1)
+color_b = Color(0.35, 0.3, 0.2, 1)
+
+[sub_resource type="Resource" id="Resource_c6qtf"]
+script = ExtResource("4_uu8qn")
+id = "granero_cuna"
+display_name = "Granero Cuna Verde"
+kind = "agricola"
+owner = "Cooperativa de Cuna"
+position = Vector3(1200, 100, -5200)
+
+[resource]
+script = ExtResource("3_qjn8u")
+id = "cuna_verde"
+display_name = "Cuna Verde"
+map_position = Vector2(6, -3)
+star_color = Color(1, 0.9, 0.65, 1)
+planets = Array[ExtResource("2_c1ua1")]([SubResource("Resource_pq887"), SubResource("Resource_0elc4")])
+belts = Array[ExtResource("1_8crkn")]([SubResource("Resource_daret")])
+stations = Array[ExtResource("4_uu8qn")]([SubResource("Resource_c6qtf")])
+unique = "Semilla de trigo solar"
+blurb = "Un mundo océano de cultivos flotantes. Compra minerales y placas; vende semillas."
+sky_neb1 = Color(0.06, 0.32, 0.22, 1)
+sky_neb2 = Color(0.5, 0.45, 0.12, 1)

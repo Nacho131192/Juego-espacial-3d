@@ -32,6 +32,9 @@ const ACTIONS := {
 	"herramienta_3": [KEY_3],
 	"cerrar": [KEY_ESCAPE],
 	"ayuda": [KEY_H, KEY_F1],
+	"supercrucero": [KEY_J],
+	"panel_sistema": [KEY_N],
+	"mapa_galactico": [KEY_M],
 }
 
 

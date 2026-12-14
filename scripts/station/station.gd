@@ -1,7 +1,9 @@
 extends Control
-## Menú de la estación comercial: vender carga, comprar semillas y mejoras.
+## Menú de la estación donde estás atracado: vender carga, comprar semillas,
+## células (si la estación las vende) y mejoras.
 
-const STATION_NAME := "Estación Mercante Ojo de Ámbar"
+## Partidas antiguas atracadas sin estación guardada: estaban en Ojo de Ámbar.
+const DEFAULT_STATION := "ojo_de_ambar"
 
 @onready var header: Label = %Header
 @onready var sell_list: VBoxContainer = %SellList
@@ -13,6 +15,8 @@ const STATION_NAME := "Estación Mercante Ojo de Ámbar"
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if GameState.current_station() == null:
+		GameState.station_id = DEFAULT_STATION
 	GameState.location = "space"
 	GameState.location_provider = _capture_location
 	GameState.passed_out.connect(_on_passed_out)
@@ -27,9 +31,13 @@ func _exit_tree() -> void:
 
 
 func _process(_delta: float) -> void:
-	header.text = "%s\nDÍA %d · %s      CRÉDITOS %d      BODEGA %d / %d" % [
-		STATION_NAME, GameState.clock.day, GameState.clock.time_string(),
-		GameState.credits, GameState.hold.total(), GameState.hold.capacity]
+	var st := GameState.current_station()
+	var text := "%s\nDÍA %d · %s      CRÉDITOS %d      BODEGA %d / %d      CÉLULAS %d" % [
+		st.display_name if st else "", GameState.clock.day, GameState.clock.time_string(),
+		GameState.credits, GameState.hold.total(), GameState.hold.capacity, GameState.cells()]
+	if GameState.debt > 0:
+		text += "      DEUDA %d" % GameState.debt
+	header.text = text
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -47,7 +55,7 @@ func _undock() -> void:
 		return
 	GameState.arrival = "station"
 	GameState.location = "space"
-	SceneManager.go_to(SceneManager.SPACE)
+	SceneManager.go_to_saved_location()
 
 
 func _on_passed_out() -> void:
@@ -82,6 +90,13 @@ func _fill_sell() -> void:
 
 func _fill_buy() -> void:
 	_clear(buy_list)
+	var st := GameState.current_station()
+	if st and st.sells_cells:
+		var cell := GameState.content.item(GameState.CELL_ID)
+		var row := _row(cell.display_name + " · combustible de salto", "%d cr" % GameState.cell_price(st))
+		row.add_child(_button("Comprar 1", func(): _buy_cells(1)))
+		row.add_child(_button("Comprar 5", func(): _buy_cells(5)))
+		buy_list.add_child(row)
 	for id: String in GameState.content.items:
 		var price := GameState.market.buy_price(id)
 		if price < 0:
@@ -125,6 +140,14 @@ func _sell(id: String, qty: int) -> void:
 func _buy(id: String, qty: int) -> void:
 	if GameState.buy(id, qty, GameState.hold):
 		info.text = "Comprado."
+	else:
+		info.text = "No tienes créditos o espacio en la bodega suficiente."
+	_refresh()
+
+
+func _buy_cells(qty: int) -> void:
+	if GameState.buy_cells(qty):
+		info.text = "Células compradas."
 	else:
 		info.text = "No tienes créditos o espacio en la bodega suficiente."
 	_refresh()

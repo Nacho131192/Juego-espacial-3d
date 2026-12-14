@@ -6,5 +6,5 @@
 script = ExtResource("1_s")
 id = "calabaza_vacio"
 display_name = "Calabaza de vacío"
-base_price = 110
+base_price = 37
 category = "cultivo"

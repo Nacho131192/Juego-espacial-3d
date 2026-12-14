@@ -7,7 +7,7 @@ script = ExtResource("1_s")
 id = "celulas"
 display_name = "Células de energía"
 inputs = {
-"helecho_plasma": 2,
+"helecho_plasma": 3,
 "cristal": 1
 }
 output_id = "celula_energia"

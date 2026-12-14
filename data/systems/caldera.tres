@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="SystemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/belt_data.gd" id="1_gxl8g"]
+[ext_resource type="Script" path="res://scripts/data/planet_data.gd" id="2_oj7rx"]
+[ext_resource type="Script" path="res://scripts/data/system_data.gd" id="3_w6huk"]
+[ext_resource type="Script" path="res://scripts/data/station_data.gd" id="4_khbai"]
+
+[sub_resource type="Resource" id="Resource_ufpac"]
+script = ExtResource("1_gxl8g")
+display_name = "Escoria"
+center = Vector3(-4000, 0, -7000)
+count = 90
+crystal_chance = 0.4
+
+[sub_resource type="Resource" id="Resource_gxubf"]
+script = ExtResource("2_oj7rx")
+display_name = "Caldera"
+kind = "volcanico"
+position = Vector3(0, 0, -5000)
+radius = 800.0
+color_a = Color(0.3, 0.1, 0.06, 1)
+color_b = Color(1, 0.4, 0.1, 1)
+
+[sub_resource type="Resource" id="Resource_42n2w"]
+script = ExtResource("2_oj7rx")
+display_name = "Fumarola"
+kind = "volcanico"
+position = Vector3(7000, 0, 2000)
+radius = 350.0
+color_a = Color(0.35, 0.15, 0.1, 1)
+color_b = Color(0.8, 0.3, 0.1, 1)
+
+[sub_resource type="Resource" id="Resource_h110h"]
+script = ExtResource("4_khbai")
+id = "puesto_calima"
+display_name = "Puesto Calima"
+kind = "minera"
+owner = "Prospectores Libres"
+position = Vector3(1500, 0, -3800)
+
+[resource]
+script = ExtResource("3_w6huk")
+id = "caldera"
+display_name = "Caldera"
+zone = "frontera"
+map_position = Vector2(13, -6)
+star_type = "azul"
+star_color = Color(0.55, 0.7, 1, 1)
+danger = 2
+pirate_count = 3
+danger_center = Vector3(-4000, 0, -7000)
+planets = Array[ExtResource("2_oj7rx")]([SubResource("Resource_gxubf"), SubResource("Resource_42n2w")])
+belts = Array[ExtResource("1_gxl8g")]([SubResource("Resource_ufpac")])
+stations = Array[ExtResource("4_khbai")]([SubResource("Resource_h110h")])
+unique = "Semilla de raíz de magma"
+blurb = "Mundos de lava bajo una estrella azul. Un puesto minero resiste entre las fumarolas."
+sky_neb1 = Color(0.55, 0.12, 0.04, 1)
+sky_neb2 = Color(0.7, 0.35, 0.05, 1)

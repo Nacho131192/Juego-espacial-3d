@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="SystemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/belt_data.gd" id="1_n87en"]
+[ext_resource type="Script" path="res://scripts/data/planet_data.gd" id="2_8e51s"]
+[ext_resource type="Script" path="res://scripts/data/system_data.gd" id="3_6a306"]
+[ext_resource type="Script" path="res://scripts/data/station_data.gd" id="4_d830d"]
+
+[sub_resource type="Resource" id="Resource_xxkfl"]
+script = ExtResource("1_n87en")
+display_name = "Anillos de Escarcha"
+kind = "anillo"
+center = Vector3(0, 0, -7000)
+size = Vector3(2200, 120, 1600)
+count = 80
+crystal_chance = 0.5
+
+[sub_resource type="Resource" id="Resource_ntt6u"]
+script = ExtResource("2_8e51s")
+display_name = "Escarcha"
+kind = "helado"
+position = Vector3(0, 0, -7000)
+radius = 1000.0
+color_a = Color(0.8, 0.9, 1, 1)
+color_b = Color(0.45, 0.6, 0.8, 1)
+
+[sub_resource type="Resource" id="Resource_37j80"]
+script = ExtResource("2_8e51s")
+display_name = "Témpano"
+kind = "helado"
+position = Vector3(-9000, 0, 2000)
+radius = 450.0
+color_a = Color(0.7, 0.8, 0.9, 1)
+color_b = Color(0.5, 0.55, 0.7, 1)
+
+[sub_resource type="Resource" id="Resource_sli72"]
+script = ExtResource("4_d830d")
+id = "invernadero_albor"
+display_name = "Invernadero Albor"
+kind = "cientifica"
+owner = "Instituto de Escarcha"
+position = Vector3(1800, 200, -5400)
+
+[resource]
+script = ExtResource("3_6a306")
+id = "escarcha"
+display_name = "Escarcha"
+map_position = Vector2(2, 8)
+star_type = "blanca"
+star_color = Color(0.92, 0.96, 1, 1)
+danger = 1
+pirate_count = 2
+danger_center = Vector3(-6000, 0, -2000)
+planets = Array[ExtResource("2_8e51s")]([SubResource("Resource_ntt6u"), SubResource("Resource_37j80")])
+belts = Array[ExtResource("1_n87en")]([SubResource("Resource_xxkfl")])
+stations = Array[ExtResource("4_d830d")]([SubResource("Resource_sli72")])
+unique = "Semilla de baya de escarcha y hielo"
+blurb = "Invernaderos científicos sobre un mundo helado. Compra células y circuitos."
+sky_neb1 = Color(0.12, 0.3, 0.5, 1)
+sky_neb2 = Color(0.35, 0.45, 0.6, 1)

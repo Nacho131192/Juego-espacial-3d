@@ -7,7 +7,7 @@ script = ExtResource("1_s")
 id = "conservas"
 display_name = "Conservas espaciales"
 inputs = {
-"calabaza_vacio": 1
+"calabaza_vacio": 3
 }
 output_id = "conserva_espacial"
 output_qty = 1

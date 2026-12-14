@@ -19,12 +19,17 @@ const PASS_OUT_MAX := 500
 ## Créditos por punto de casco reparado en la estación.
 const HULL_REPAIR_PER_POINT := 3
 const START_ITEMS := {"semilla_brote": 10, "semilla_calabaza": 4}
+const HOME_SYSTEM := "brasa"
+const CELL_ID := "celula_energia"
+## Minutos de juego junto a una estrella para recargar una célula.
+const RECHARGE_MINUTES_PER_CELL := 120.0
 
 var content: ContentDB
 var clock: GameClock
 var farm: Farm
 var factory: Factory
 var market: Market
+var galaxy: Galaxy
 var backpack: Inventory
 var hold: Inventory
 var storage: Inventory
@@ -48,11 +53,27 @@ var location_provider: Callable
 var rng := RandomNumberGenerator.new()
 var save: Node
 
+## Sistema donde está la nave y estación donde está atracada (si lo está).
+var system_id := HOME_SYSTEM
+var station_id := ""
+var visited: Array[String] = []
+## Lo que debes (por un remolque); se descuenta solo de lo que ganas.
+var debt := 0
+## Semilla de la partida: varía los detalles de cada sistema.
+var galaxy_seed := 1
+var recharge_minutes := 0.0
+## Piratas derribados hoy en cada sistema: id → {"day": int, "count": int}.
+var pirates_down: Dictionary = {}
+## Alcance extra del motor (mejoras, parte 2).
+var jump_range_bonus := 0.0
+
 
 func _ready() -> void:
 	if content == null:
 		content = ContentDB.new()
 		content.load_all()
+	galaxy = Galaxy.new()
+	galaxy.content = content
 	if save == null:
 		var tree := Engine.get_main_loop() as SceneTree
 		if tree and tree.root:
@@ -86,11 +107,20 @@ func reset() -> void:
 	location = "base"
 	ship_position = Vector3.ZERO
 	location_provider = Callable()
+	system_id = HOME_SYSTEM
+	station_id = ""
+	visited = [HOME_SYSTEM]
+	debt = 0
+	galaxy_seed = 1
+	recharge_minutes = 0.0
+	pirates_down = {}
+	jump_range_bonus = 0.0
 
 
 func new_game(name: String) -> void:
 	reset()
 	player_name = name
+	galaxy_seed = maxi(rng.randi() & 0x7fffffff, 1)
 	for id in START_ITEMS:
 		storage.add(id, START_ITEMS[id])
 	market.advance_day(rng)
@@ -132,6 +162,8 @@ func ship_destroyed() -> void:
 	add_credits(-mini(credits, DEATH_REPAIR_COST))
 	set_hull(max_hull)
 	location = "base"
+	system_id = HOME_SYSTEM
+	station_id = ""
 
 
 func set_hull(value: int) -> void:
@@ -139,9 +171,142 @@ func set_hull(value: int) -> void:
 	hull_changed.emit(hull, max_hull)
 
 
+## Lo que ganas paga primero la deuda.
 func add_credits(n: int) -> void:
+	if n > 0 and debt > 0:
+		var paid := mini(n, debt)
+		debt -= paid
+		n -= paid
 	credits = maxi(credits + n, 0)
 	credits_changed.emit(credits)
+
+
+func add_debt(n: int) -> void:
+	debt = maxi(debt + n, 0)
+
+
+# ---------------------------------------------------------------- Galaxia
+
+func current_system() -> SystemData:
+	return content.system(system_id)
+
+
+func current_station() -> StationData:
+	return content.station(station_id)
+
+
+func cells() -> int:
+	return hold.count(CELL_ID)
+
+
+## Alcance de salto con la carga actual (las células también cuentan).
+func current_range() -> float:
+	var fill := float(hold.total()) / maxi(hold.capacity, 1)
+	return galaxy.jump_range(Galaxy.BASE_RANGE + jump_range_bonus, fill)
+
+
+func can_jump(to: String) -> bool:
+	if content.system(to) == null or to == system_id:
+		return false
+	return galaxy.distance(system_id, to) <= current_range() and cells() >= galaxy.jump_cost(system_id, to)
+
+
+## Salta a otro sistema gastando células. La escena la cambia quien llama.
+func jump(to: String) -> bool:
+	if not can_jump(to):
+		return false
+	hold.remove(CELL_ID, galaxy.jump_cost(system_id, to))
+	system_id = to
+	station_id = ""
+	if not to in visited:
+		visited.append(to)
+	arrival = "jump"
+	location = "space"
+	ship_position = Vector3.ZERO
+	recharge_minutes = 0.0
+	return true
+
+
+## Si estás tirado, te remolcan a la estación más cercana que vende células.
+## Pagas lo que puedas y el resto queda como deuda. {} si no hace falta.
+func tow() -> Dictionary:
+	var route := tow_route()
+	if route.is_empty():
+		return {}
+	var cost := galaxy.tow_cost(route.size() - 1)
+	var paid := mini(credits, cost)
+	add_credits(-paid)
+	add_debt(cost - paid)
+	system_id = route[-1]
+	if not system_id in visited:
+		visited.append(system_id)
+	station_id = galaxy.cell_station(system_id).id
+	arrival = "station"
+	location = "space"
+	ship_position = Vector3.ZERO
+	recharge_minutes = 0.0
+	return {"to": system_id, "cost": cost}
+
+
+## Ruta del remolque (origen incluido), o vacía si no hace falta remolque.
+func tow_route() -> Array[String]:
+	var none: Array[String] = []
+	if galaxy.sells_cells(system_id) or _can_jump_anywhere():
+		return none
+	var route := galaxy.hops_to_cells(system_id, galaxy.jump_range(Galaxy.BASE_RANGE + jump_range_bonus, 0.0))
+	return route if route.size() >= 2 else none
+
+
+func _can_jump_anywhere() -> bool:
+	for id in content.systems:
+		if can_jump(id):
+			return true
+	return false
+
+
+## Suma minutos de recarga junto a la estrella; devuelve las células añadidas.
+func add_recharge(game_minutes: float) -> int:
+	if not galaxy.can_recharge(system_id) or hold.free_space() <= 0:
+		return 0
+	recharge_minutes += game_minutes
+	var added := 0
+	while recharge_minutes >= RECHARGE_MINUTES_PER_CELL and hold.free_space() > 0:
+		recharge_minutes -= RECHARGE_MINUTES_PER_CELL
+		hold.add(CELL_ID, 1)
+		added += 1
+	return added
+
+
+func pirates_alive(total: int) -> int:
+	var d: Dictionary = pirates_down.get(system_id, {})
+	if int(d.get("day", -1)) != clock.day:
+		return total
+	return maxi(total - int(d.get("count", 0)), 0)
+
+
+func record_pirate_down() -> void:
+	var d: Dictionary = pirates_down.get(system_id, {})
+	if int(d.get("day", -1)) != clock.day:
+		d = {"day": clock.day, "count": 0}
+	d.count = int(d.count) + 1
+	pirates_down[system_id] = d
+
+
+func cell_price(station: StationData) -> int:
+	return roundi(content.item(CELL_ID).base_price * station.cell_price_factor)
+
+
+## Compra células en la estación donde estás atracado.
+func buy_cells(qty: int) -> bool:
+	var st := current_station()
+	if st == null or not st.sells_cells or qty <= 0:
+		return false
+	var price := cell_price(st) * qty
+	if credits < price or hold.free_space() < qty:
+		return false
+	hold.add(CELL_ID, qty)
+	add_credits(-price)
+	return true
 
 
 func sell(id: String, qty: int, from: Inventory) -> int:
@@ -256,7 +421,7 @@ func _apply_upgrade(u: UpgradeData) -> void:
 
 func to_dict() -> Dictionary:
 	return {
-		"version": 1,
+		"version": 2,
 		"player_name": player_name,
 		"credits": credits,
 		"hull": hull,
@@ -271,6 +436,13 @@ func to_dict() -> Dictionary:
 		"backpack": backpack.to_dict(),
 		"hold": hold.to_dict(),
 		"storage": storage.to_dict(),
+		"system_id": system_id,
+		"station_id": station_id,
+		"visited": visited.duplicate(),
+		"debt": debt,
+		"galaxy_seed": galaxy_seed,
+		"recharge_minutes": recharge_minutes,
+		"pirates_down": pirates_down.duplicate(true),
 	}
 
 
@@ -301,3 +473,24 @@ func load_dict(d: Dictionary) -> void:
 	if d.has("backpack"): backpack.load_dict(d.backpack)
 	if d.has("hold"): hold.load_dict(d.hold)
 	if d.has("storage"): storage.load_dict(d.storage)
+	# Galaxia (partidas de la Etapa 1: todo en Brasa).
+	var sys := str(d.get("system_id", HOME_SYSTEM))
+	system_id = sys if content.system(sys) != null else HOME_SYSTEM
+	var st := str(d.get("station_id", ""))
+	station_id = st if content.station(st) != null else ""
+	visited = [HOME_SYSTEM]
+	for v in d.get("visited", []):
+		if content.system(str(v)) != null and not str(v) in visited:
+			visited.append(str(v))
+	if not system_id in visited:
+		visited.append(system_id)
+	debt = maxi(int(d.get("debt", 0)), 0)
+	if d.has("galaxy_seed"):
+		galaxy_seed = maxi(int(d.galaxy_seed), 1)
+	recharge_minutes = maxf(float(d.get("recharge_minutes", 0.0)), 0.0)
+	pirates_down = {}
+	var pd = d.get("pirates_down", {})
+	if pd is Dictionary:
+		for k in pd:
+			if pd[k] is Dictionary:
+				pirates_down[str(k)] = {"day": int(pd[k].get("day", -1)), "count": int(pd[k].get("count", 0))}

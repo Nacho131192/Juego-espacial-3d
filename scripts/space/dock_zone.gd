@@ -8,6 +8,8 @@ signal player_inside(zone: Area3D, inside: bool)
 @export var label := "Tu base"
 ## Punto donde aparece la nave al salir de este destino.
 @export var exit_point := Vector3.ZERO
+## Id de la estación (ficha StationData); vacío en la base.
+@export var station_id := ""
 
 
 func _ready() -> void:

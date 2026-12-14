@@ -32,6 +32,8 @@ func plant(i: int, seed_id: String, from: Inventory) -> bool:
 	plots[i].state = PlotState.PLANTED
 	plots[i].crop_id = c.id
 	plots[i].days_grown = 0
+	plots[i].days_watered = 0
+	plots[i].days_dry = 0
 	return true
 
 
@@ -49,13 +51,27 @@ func is_ready(i: int) -> bool:
 	return c != null and plots[i].days_grown >= c.days_to_grow
 
 
-## Devuelve el id cosechado o "" si no está lista o no cabe.
+## Unidades que daría la cosecha: todas si se regó cada día, la mitad si nunca (mínimo 1).
+func harvest_amount(i: int) -> int:
+	var c := content.crop(plots[i].crop_id)
+	if c == null:
+		return 0
+	var counted: int = plots[i].days_watered + plots[i].days_dry
+	var frac := 1.0 if counted == 0 else float(plots[i].days_watered) / counted
+	return maxi(1, roundi(c.harvest_qty * (0.5 + 0.5 * frac)))
+
+
+## Devuelve el id cosechado o "" si no está lista o no caben todas las unidades.
 func harvest(i: int, into: Inventory) -> String:
 	if not is_ready(i):
 		return ""
 	var c := content.crop(plots[i].crop_id)
-	if into.add(c.harvest_id, 1) == 0:
+	var qty := harvest_amount(i)
+	if into.free_space() < qty:
 		return ""
+	into.add(c.harvest_id, qty)
+	plots[i].days_watered = 0
+	plots[i].days_dry = 0
 	if c.regrows:
 		plots[i].days_grown = c.days_to_grow - c.regrow_days
 	else:
@@ -66,9 +82,15 @@ func harvest(i: int, into: Inventory) -> String:
 
 
 func advance_day() -> void:
-	for p in plots:
-		if p.state == PlotState.PLANTED and p.watered:
+	for i in TOTAL_PLOTS:
+		var p := plots[i]
+		# Crece aunque no se riegue; solo cuentan los días hasta que está lista.
+		if p.state == PlotState.PLANTED and not is_ready(i):
 			p.days_grown += 1
+			if p.watered:
+				p.days_watered += 1
+			else:
+				p.days_dry += 1
 		p.watered = false
 
 
@@ -90,6 +112,8 @@ func load_dict(d: Dictionary) -> void:
 			p.crop_id = str(src[i].get("crop_id", ""))
 			p.days_grown = int(src[i].get("days_grown", 0))
 			p.watered = bool(src[i].get("watered", false))
+			p.days_watered = int(src[i].get("days_watered", 0))
+			p.days_dry = int(src[i].get("days_dry", 0))
 		plots[i] = p
 
 
@@ -98,4 +122,4 @@ func _usable(i: int) -> bool:
 
 
 func _empty_plot() -> Dictionary:
-	return {"state": PlotState.EMPTY, "crop_id": "", "days_grown": 0, "watered": false}
+	return {"state": PlotState.EMPTY, "crop_id": "", "days_grown": 0, "watered": false, "days_watered": 0, "days_dry": 0}

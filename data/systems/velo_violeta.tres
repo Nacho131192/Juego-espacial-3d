@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="SystemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/belt_data.gd" id="1_awuux"]
+[ext_resource type="Script" path="res://scripts/data/planet_data.gd" id="2_ppqle"]
+[ext_resource type="Script" path="res://scripts/data/system_data.gd" id="3_dy6wk"]
+[ext_resource type="Script" path="res://scripts/data/station_data.gd" id="4_pe5mk"]
+
+[sub_resource type="Resource" id="Resource_e4l0n"]
+script = ExtResource("1_awuux")
+display_name = "Polvo del Velo"
+kind = "zona_rocosa"
+center = Vector3(5000, 0, -3000)
+count = 70
+crystal_chance = 0.5
+
+[sub_resource type="Resource" id="Resource_3qh3g"]
+script = ExtResource("2_ppqle")
+display_name = "Velo"
+kind = "gaseoso"
+position = Vector3(0, 0, -6000)
+radius = 1200.0
+color_a = Color(0.55, 0.3, 0.75, 1)
+color_b = Color(0.3, 0.15, 0.45, 1)
+
+[sub_resource type="Resource" id="Resource_4vq1v"]
+script = ExtResource("4_pe5mk")
+id = "refugio_lila"
+display_name = "Refugio Lila"
+kind = "independiente"
+owner = "Ermitaños del Velo"
+position = Vector3(-2000, 300, -4500)
+
+[resource]
+script = ExtResource("3_dy6wk")
+id = "velo_violeta"
+display_name = "Velo Violeta"
+zone = "frontera"
+map_position = Vector2(-14, 6)
+star_type = "enana_blanca"
+star_color = Color(0.92, 0.96, 1, 1)
+danger = 2
+pirate_count = 3
+danger_center = Vector3(5000, 0, -3000)
+planets = Array[ExtResource("2_ppqle")]([SubResource("Resource_3qh3g")])
+belts = Array[ExtResource("1_awuux")]([SubResource("Resource_e4l0n")])
+stations = Array[ExtResource("4_pe5mk")]([SubResource("Resource_4vq1v")])
+unique = "Semilla de flor de nebulosa y fluorita de vacío"
+blurb = "Una enana blanca escondida en una nebulosa violeta. Poca visibilidad."
+sky_neb1 = Color(0.45, 0.1, 0.55, 1)
+sky_neb2 = Color(0.7, 0.25, 0.6, 1)

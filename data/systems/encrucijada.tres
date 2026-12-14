@@ -1,0 +1,69 @@
+[gd_resource type="Resource" script_class="SystemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/belt_data.gd" id="1_ncw7o"]
+[ext_resource type="Script" path="res://scripts/data/planet_data.gd" id="2_d4hjv"]
+[ext_resource type="Script" path="res://scripts/data/system_data.gd" id="3_pfi7d"]
+[ext_resource type="Script" path="res://scripts/data/station_data.gd" id="4_lbiph"]
+
+[sub_resource type="Resource" id="Resource_i0pfi"]
+script = ExtResource("1_ncw7o")
+display_name = "Escombros del Vado"
+kind = "zona_rocosa"
+center = Vector3(-8000, 0, -1500)
+count = 50
+crystal_chance = 0.2
+
+[sub_resource type="Resource" id="Resource_bn1ye"]
+script = ExtResource("2_d4hjv")
+display_name = "Encrucijada Prima"
+kind = "gaseoso"
+position = Vector3(6000, 0, -8000)
+radius = 1400.0
+color_a = Color(0.85, 0.6, 0.35, 1)
+color_b = Color(0.5, 0.3, 0.15, 1)
+
+[sub_resource type="Resource" id="Resource_tsp0g"]
+script = ExtResource("2_d4hjv")
+display_name = "Vado"
+position = Vector3(-7000, 200, -3000)
+color_a = Color(0.5, 0.45, 0.4, 1)
+color_b = Color(0.3, 0.27, 0.24, 1)
+
+[sub_resource type="Resource" id="Resource_iis8g"]
+script = ExtResource("2_d4hjv")
+display_name = "Cruce"
+kind = "helado"
+position = Vector3(2000, -400, 9000)
+radius = 600.0
+color_a = Color(0.75, 0.85, 0.95, 1)
+color_b = Color(0.5, 0.6, 0.75, 1)
+
+[sub_resource type="Resource" id="Resource_3o0rn"]
+script = ExtResource("4_lbiph")
+id = "mercado_encrucijada"
+display_name = "Mercado de la Encrucijada"
+owner = "Liga del Comercio Libre"
+position = Vector3(3000, 0, -5000)
+sells_cells = true
+
+[sub_resource type="Resource" id="Resource_rmybb"]
+script = ExtResource("4_lbiph")
+id = "puerto_vado"
+display_name = "Puerto Vado"
+owner = "Liga del Comercio Libre"
+position = Vector3(-5800, 200, -2400)
+
+[resource]
+script = ExtResource("3_pfi7d")
+id = "encrucijada"
+display_name = "Encrucijada"
+map_position = Vector2(-3, -7)
+star_type = "gigante_amarilla"
+star_color = Color(1, 0.9, 0.65, 1)
+planets = Array[ExtResource("2_d4hjv")]([SubResource("Resource_bn1ye"), SubResource("Resource_tsp0g"), SubResource("Resource_iis8g")])
+belts = Array[ExtResource("1_ncw7o")]([SubResource("Resource_i0pfi")])
+stations = Array[ExtResource("4_lbiph")]([SubResource("Resource_3o0rn"), SubResource("Resource_rmybb")])
+unique = "Rumores de precios de otros sistemas"
+blurb = "El gran mercado de la región: compra de todo y siempre hay encargos."
+sky_neb1 = Color(0.3, 0.22, 0.08, 1)
+sky_neb2 = Color(0.08, 0.2, 0.35, 1)

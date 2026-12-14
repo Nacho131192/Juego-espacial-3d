@@ -2,8 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/space/space.gd" id="1_space"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
-[ext_resource type="Script" path="res://scripts/hud_overlay.gd" id="3_overlay"]
-[ext_resource type="Script" path="res://scripts/space/space_hud.gd" id="4_hud"]
+[ext_resource type="PackedScene" path="res://scenes/space/space_hud.tscn" id="4_hud"]
 [ext_resource type="Script" path="res://scripts/space/dock_zone.gd" id="5_dock"]
 [ext_resource type="Script" path="res://scripts/starfield.gd" id="6_stars"]
 
@@ -116,17 +115,6 @@ size = Vector3(30, 2, 2)
 [sub_resource type="SphereShape3D" id="Shape_dock_station"]
 radius = 45.0
 
-[sub_resource type="StyleBoxFlat" id="Style_bar_bg"]
-bg_color = Color(0.05, 0.08, 0.12, 0.7)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.4, 1, 1, 0.6)
-
-[sub_resource type="StyleBoxFlat" id="Style_bar_fill"]
-bg_color = Color(0.3, 0.9, 1, 0.9)
-
 [node name="Space" type="Node3D"]
 script = ExtResource("1_space")
 
@@ -219,6 +207,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 120)
 script = ExtResource("5_dock")
 destination = "station"
 label = "Estación Mercante Ojo de Ámbar"
+station_id = "ojo_de_ambar"
 exit_point = Vector3(300, 40, -1820)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Station/DockZone"]
@@ -230,72 +219,4 @@ shape = SubResource("Shape_dock_station")
 
 [node name="Enemies" type="Node3D" parent="."]
 
-[node name="HUD" type="CanvasLayer" parent="."]
-script = ExtResource("4_hud")
-
-[node name="Overlay" type="Control" parent="HUD"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-script = ExtResource("3_overlay")
-
-[node name="Stats" type="Label" parent="HUD"]
-offset_left = 24.0
-offset_top = 20.0
-offset_right = 420.0
-offset_bottom = 130.0
-theme_override_colors/font_color = Color(0.6, 1, 1, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.8)
-theme_override_font_sizes/font_size = 19
-
-[node name="HullBar" type="ProgressBar" parent="HUD"]
-offset_left = 24.0
-offset_top = 138.0
-offset_right = 324.0
-offset_bottom = 156.0
-theme_override_styles/background = SubResource("Style_bar_bg")
-theme_override_styles/fill = SubResource("Style_bar_fill")
-value = 100.0
-show_percentage = false
-
-[node name="Prompt" type="Label" parent="HUD"]
-anchors_preset = -1
-anchor_top = 0.7
-anchor_right = 1.0
-anchor_bottom = 0.76
-grow_horizontal = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
-theme_override_font_sizes/font_size = 24
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Warning" type="Label" parent="HUD"]
-anchors_preset = -1
-anchor_top = 0.62
-anchor_right = 1.0
-anchor_bottom = 0.68
-grow_horizontal = 2
-theme_override_colors/font_color = Color(1, 0.6, 0.3, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
-theme_override_font_sizes/font_size = 22
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Help" type="Label" parent="HUD"]
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 24.0
-offset_top = -46.0
-offset_right = 400.0
-offset_bottom = -14.0
-grow_vertical = 0
-theme_override_colors/font_color = Color(1, 0.85, 0.4, 0.9)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
-theme_override_font_sizes/font_size = 18
-text = "H: ver los controles"
+[node name="HUD" parent="." instance=ExtResource("4_hud")]

@@ -53,3 +53,25 @@ func test_partial_dict_loads_defaults():
 	assert_eq(gs.storage.capacity, 200)
 	assert_eq(gs.clock.day, 1)
 	gs.free()
+
+
+func test_stage1_save_loads_in_brasa():
+	var gs = GameStateScript.new()
+	gs._ready()
+	gs.load_dict({"version": 1, "credits": 77, "location": "space", "ship_position": [5, 6, 7]})
+	assert_eq(gs.system_id, "brasa")
+	assert_eq(gs.visited, ["brasa"])
+	assert_eq(gs.debt, 0)
+	assert_eq(gs.ship_position, Vector3(5, 6, 7))
+	assert_true(gs.galaxy_seed != 0)
+	gs.free()
+
+
+func test_unknown_system_falls_back_to_brasa():
+	var gs = GameStateScript.new()
+	gs._ready()
+	gs.load_dict({"system_id": "no_existe", "visited": ["no_existe", "yunque"], "debt": -5})
+	assert_eq(gs.system_id, "brasa")
+	assert_eq(gs.visited, ["brasa", "yunque"])
+	assert_eq(gs.debt, 0)
+	gs.free()

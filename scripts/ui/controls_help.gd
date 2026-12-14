@@ -15,6 +15,10 @@ const ENTRIES := {
 		{"mouse": "Rueda del ratón", "text": "Recorrer la barra"},
 		{"actions": ["interactuar"], "text": "Acción: aterrizar o atracar; dormir si está elegido (sin enemigos cerca)"},
 		{"mouse": "Clic", "text": "Pilotar con el ratón (Esc lo suelta)"},
+		{"actions": ["panel_sistema"], "text": "Panel del sistema: destinos, estaciones y peligro (elige destino)"},
+		{"actions": ["supercrucero"], "text": "Supercrucero hacia el destino elegido (otra vez lo corta)"},
+		{"actions": ["turbo"], "text": "En supercrucero: sobrecarga (el doble de rápido; luego 10 s sobrecalentado)"},
+		{"actions": ["mapa_galactico"], "text": "Mapa galáctico: saltar a otro sistema o pedir remolque"},
 		{"actions": ["ayuda"], "text": "Mostrar / ocultar este menú"},
 	],
 	"base": [

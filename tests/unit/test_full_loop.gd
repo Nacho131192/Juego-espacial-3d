@@ -62,3 +62,34 @@ func test_three_day_loop():
 	gs.free()
 	loaded.save.free()
 	loaded.free()
+
+
+func test_trip_to_cuna_verde_and_back():
+	var gs := _gs()
+	gs.new_game("Viajero")
+	gs.station_id = "ojo_de_ambar"
+	assert_false(gs.buy_cells(2), "con 500 créditos no llega para 2 células")
+	gs.credits = 1000
+	assert_true(gs.buy_cells(2))
+	assert_eq(gs.credits, 220)
+	assert_true(gs.jump("cuna_verde"))
+	assert_eq(gs.cells(), 0)
+	assert_eq(gs.add_recharge(240.0), 2)
+	assert_true(gs.jump("brasa"))
+	assert_eq(gs.cells(), 0)
+	gs.location = "space"
+	gs.ship_position = Vector3(10, 20, 30)
+	gs.sleep()
+	var data: Dictionary = gs.save.load_game()
+	var gs2 := _gs()
+	gs2.load_dict(data)
+	assert_eq(gs2.system_id, "brasa")
+	assert_eq(gs2.cells(), 0)
+	assert_eq(gs2.visited, ["brasa", "cuna_verde"])
+	assert_eq(gs2.clock.day, 2)
+	assert_eq(gs2.ship_position, Vector3(10, 20, 30))
+	DirAccess.remove_absolute(TEST_PATH)
+	gs.save.free()
+	gs.free()
+	gs2.save.free()
+	gs2.free()

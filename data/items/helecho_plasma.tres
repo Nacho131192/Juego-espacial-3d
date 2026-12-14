@@ -6,5 +6,5 @@
 script = ExtResource("1_s")
 id = "helecho_plasma"
 display_name = "Helecho de plasma"
-base_price = 60
+base_price = 20
 category = "cultivo"

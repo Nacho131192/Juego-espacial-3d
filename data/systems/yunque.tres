@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="SystemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/belt_data.gd" id="1_ty4w4"]
+[ext_resource type="Script" path="res://scripts/data/planet_data.gd" id="2_wd61l"]
+[ext_resource type="Script" path="res://scripts/data/system_data.gd" id="3_vruav"]
+[ext_resource type="Script" path="res://scripts/data/station_data.gd" id="4_0lt6j"]
+
+[sub_resource type="Resource" id="Resource_j02aj"]
+script = ExtResource("1_ty4w4")
+display_name = "Cinturón del Yunque"
+center = Vector3(2000, 0, -8000)
+count = 100
+crystal_chance = 0.3
+
+[sub_resource type="Resource" id="Resource_wvc8a"]
+script = ExtResource("2_wd61l")
+display_name = "Forja"
+kind = "volcanico"
+position = Vector3(-5000, 0, -3000)
+radius = 700.0
+color_a = Color(0.35, 0.12, 0.08, 1)
+color_b = Color(0.9, 0.35, 0.1, 1)
+
+[sub_resource type="Resource" id="Resource_vjuvw"]
+script = ExtResource("2_wd61l")
+display_name = "Ascua"
+position = Vector3(8000, -300, 6000)
+radius = 400.0
+color_a = Color(0.4, 0.3, 0.28, 1)
+color_b = Color(0.25, 0.18, 0.16, 1)
+
+[sub_resource type="Resource" id="Resource_aan4y"]
+script = ExtResource("4_0lt6j")
+id = "taller_yunque"
+display_name = "Taller Yunque"
+kind = "industrial"
+owner = "Gremio de Forjadores"
+position = Vector3(-3800, 150, -2600)
+sells_cells = true
+
+[resource]
+script = ExtResource("3_vruav")
+id = "yunque"
+display_name = "Yunque"
+map_position = Vector2(-7, 2)
+star_type = "enana_roja"
+star_color = Color(1, 0.4, 0.25, 1)
+danger = 2
+pirate_count = 4
+danger_center = Vector3(2000, 0, -8000)
+planets = Array[ExtResource("2_wd61l")]([SubResource("Resource_wvc8a"), SubResource("Resource_vjuvw")])
+belts = Array[ExtResource("1_ty4w4")]([SubResource("Resource_j02aj")])
+stations = Array[ExtResource("4_0lt6j")]([SubResource("Resource_aan4y")])
+unique = "Titanio y cobre abundantes"
+blurb = "Fundiciones bajo una enana roja. Compra comida; vende piezas. Hay piratas en el cinturón."
+sky_neb1 = Color(0.4, 0.08, 0.05, 1)
+sky_neb2 = Color(0.6, 0.3, 0.05, 1)

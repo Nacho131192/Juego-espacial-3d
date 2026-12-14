@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="SystemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/belt_data.gd" id="1_xagxw"]
+[ext_resource type="Script" path="res://scripts/data/planet_data.gd" id="2_birmy"]
+[ext_resource type="Script" path="res://scripts/data/system_data.gd" id="3_f2omi"]
+[ext_resource type="Script" path="res://scripts/data/station_data.gd" id="4_hfoa1"]
+
+[sub_resource type="Resource" id="Resource_k6qa7"]
+script = ExtResource("1_xagxw")
+display_name = "Restos del Borde"
+center = Vector3(4000, 0, -6000)
+count = 120
+crystal_chance = 0.6
+
+[sub_resource type="Resource" id="Resource_ctvlt"]
+script = ExtResource("2_birmy")
+display_name = "Umbral"
+kind = "helado"
+position = Vector3(0, 0, -9000)
+radius = 600.0
+color_a = Color(0.6, 0.75, 0.95, 1)
+color_b = Color(0.3, 0.4, 0.6, 1)
+
+[resource]
+script = ExtResource("3_f2omi")
+id = "umbral"
+display_name = "Umbral"
+zone = "frontera"
+map_position = Vector2(19, 16)
+star_type = "azul"
+star_color = Color(0.55, 0.7, 1, 1)
+danger = 3
+pirate_count = 5
+danger_center = Vector3(4000, 0, -6000)
+planets = Array[ExtResource("2_birmy")]([SubResource("Resource_ctvlt")])
+belts = Array[ExtResource("1_xagxw")]([SubResource("Resource_k6qa7")])
+unique = "Minerales raros mezclados; recompensa por llegar"
+blurb = "El borde de lo conocido. Más allá, nada."
+sky_neb1 = Color(0.02, 0.1, 0.4, 1)
+sky_neb2 = Color(0.25, 0.4, 0.7, 1)

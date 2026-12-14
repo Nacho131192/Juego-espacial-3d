@@ -46,6 +46,10 @@ var laser_mode := "combat"
 var slot := 0
 ## Si es false, la nave no responde a los controles (por ejemplo, durante un fundido).
 var controls_enabled := true
+## Segundos que quedan de sobrecalentamiento (tras una sobrecarga): sin turbo ni disparo.
+var overheat := 0.0
+## En el túnel de salto o en el remolque: nada puede dañar la nave.
+var in_transit := false
 
 var _angular := Vector3.ZERO
 var _mouse := Vector2.ZERO
@@ -110,9 +114,10 @@ func select_last_laser() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	overheat = maxf(overheat - delta, 0.0)
 	if alive:
 		_fly(delta)
-		if controls_enabled:
+		if controls_enabled and overheat <= 0.0:
 			_shoot(delta)
 		_invulnerable = maxf(_invulnerable - delta, 0.0)
 	_update_camera(delta)
@@ -126,7 +131,7 @@ func _fly(delta: float) -> void:
 			throttle = minf(throttle + throttle_rate * delta, max_speed)
 		if Input.is_action_pressed("frenar"):
 			throttle = maxf(throttle - throttle_rate * delta, 0.0)
-		boosting = Input.is_action_pressed("turbo")
+		boosting = Input.is_action_pressed("turbo") and overheat <= 0.0
 		steer = Vector3(
 			Input.get_axis("morro_abajo", "morro_arriba"),
 			Input.get_axis("girar_derecha", "girar_izquierda"),
@@ -224,7 +229,7 @@ func _aim_direction(origin: Vector3) -> Vector3:
 
 
 func take_damage(amount: int, _kind := "combat", invulnerability := 0.15) -> void:
-	if not alive or _invulnerable > 0.0:
+	if not alive or in_transit or _invulnerable > 0.0:
 		return
 	GameState.set_hull(GameState.hull - amount)
 	_invulnerable = invulnerability

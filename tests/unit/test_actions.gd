@@ -84,8 +84,9 @@ func test_e_uses_selected_tool_then_harvests():
 	for d in 2:
 		plot.interact(c)
 		GameState.farm.advance_day()
+	assert_true("3 × Brote estelar" in plot.get_prompt(), plot.get_prompt())
 	plot.interact(c)
-	assert_eq(GameState.backpack.count("brote_estelar"), 1)
+	assert_eq(GameState.backpack.count("brote_estelar"), 3)
 	base.free()
 	await (Engine.get_main_loop() as SceneTree).process_frame
 

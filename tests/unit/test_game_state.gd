@@ -67,7 +67,7 @@ func test_pass_out_cap_and_zero():
 
 func test_sleep_advances_factory_overnight():
 	var gs := _gs()
-	gs.storage.add("helecho_plasma", 2)
+	gs.storage.add("helecho_plasma", 3)
 	gs.storage.add("cristal", 1)
 	gs.clock.minute_of_day = 1380.0
 	assert_true(gs.factory.start("celulas", gs.storage))
@@ -255,4 +255,176 @@ func test_roundtrip():
 	assert_eq(other.ship_position, Vector3(1, 2, 3))
 	assert_eq(other.player_name, "Test")
 	_cleanup(other)
+	_cleanup(gs)
+
+
+# ---------------------------------------------------------------- Etapa 2: galaxia
+
+func test_new_game_starts_in_brasa_visited():
+	var gs := _gs()
+	assert_eq(gs.system_id, "brasa")
+	assert_eq(gs.visited, ["brasa"])
+	assert_eq(gs.debt, 0)
+	assert_true(gs.galaxy_seed != 0)
+	assert_eq(gs.current_system().display_name, "Brasa")
+	_cleanup(gs)
+
+
+func test_jump_spends_cells_and_moves():
+	var gs := _gs()
+	gs.hold.add("celula_energia", 3)
+	assert_true(gs.can_jump("cuna_verde"))
+	assert_true(gs.jump("cuna_verde"))
+	assert_eq(gs.cells(), 1)
+	assert_eq(gs.system_id, "cuna_verde")
+	assert_true("cuna_verde" in gs.visited)
+	assert_eq(gs.arrival, "jump")
+	assert_eq(gs.ship_position, Vector3.ZERO)
+	assert_false(gs.jump("caldera"), "cuesta 2 y queda 1")
+	assert_eq(gs.system_id, "cuna_verde")
+	_cleanup(gs)
+
+
+func test_cargo_reduces_range():
+	var gs := _gs()
+	gs.hold.add("celula_energia", 2)
+	assert_true(gs.can_jump("escarcha"))
+	gs.hold.add("hierro", 18)
+	assert_eq(gs.current_range(), 7.0)
+	assert_false(gs.can_jump("escarcha"), "8,2 al con la bodega llena")
+	_cleanup(gs)
+
+
+func test_debt_paid_from_income_never_negative():
+	var gs := _gs()
+	gs.credits = 0
+	gs.add_debt(270)
+	gs.add_credits(100)
+	assert_eq(gs.credits, 0)
+	assert_eq(gs.debt, 170)
+	gs.add_credits(500)
+	assert_eq(gs.credits, 330)
+	assert_eq(gs.debt, 0)
+	gs.add_credits(-1000)
+	assert_eq(gs.credits, 0)
+	assert_eq(gs.debt, 0)
+	_cleanup(gs)
+
+
+func test_tow_from_relicario_broke():
+	var gs := _gs()
+	gs.system_id = "relicario"
+	gs.credits = 0
+	var t: Dictionary = gs.tow()
+	assert_eq(t, {"to": "brasa", "cost": 270})
+	assert_eq(gs.system_id, "brasa")
+	assert_eq(gs.debt, 270)
+	assert_eq(gs.credits, 0)
+	assert_eq(gs.arrival, "station")
+	assert_eq(gs.station_id, "ojo_de_ambar")
+	_cleanup(gs)
+
+
+func test_tow_pays_what_it_can():
+	var gs := _gs()
+	gs.system_id = "relicario"
+	gs.credits = 100
+	gs.tow()
+	assert_eq(gs.credits, 0)
+	assert_eq(gs.debt, 170)
+	_cleanup(gs)
+
+
+func test_tow_not_offered_when_not_needed():
+	var gs := _gs()
+	gs.system_id = "yunque"
+	assert_eq(gs.tow(), {}, "vende células")
+	gs.system_id = "escarcha"
+	gs.hold.add("celula_energia", 2)
+	assert_eq(gs.tow(), {}, "puede saltar")
+	assert_eq(gs.system_id, "escarcha")
+	_cleanup(gs)
+
+
+func test_recharge():
+	var gs := _gs()
+	gs.system_id = "cuna_verde"
+	assert_eq(gs.add_recharge(119.0), 0)
+	assert_eq(gs.add_recharge(1.0), 1)
+	assert_eq(gs.cells(), 1)
+	assert_eq(gs.add_recharge(250.0), 2)
+	gs.system_id = "brasa"
+	assert_eq(gs.add_recharge(500.0), 0)
+	_cleanup(gs)
+
+
+func test_recharge_stops_when_hold_full():
+	var gs := _gs()
+	gs.system_id = "cuna_verde"
+	gs.hold.add("hierro", 20)
+	assert_eq(gs.add_recharge(240.0), 0)
+	_cleanup(gs)
+
+
+func test_pirates_respawn_daily():
+	var gs := _gs()
+	gs.system_id = "yunque"
+	gs.record_pirate_down()
+	gs.record_pirate_down()
+	assert_eq(gs.pirates_alive(4), 2)
+	gs.system_id = "brasa"
+	assert_eq(gs.pirates_alive(4), 4, "cada sistema lleva su cuenta")
+	gs.system_id = "yunque"
+	gs.sleep()
+	assert_eq(gs.pirates_alive(4), 4)
+	_cleanup(gs)
+
+
+func test_cell_price_and_buy():
+	var gs := _gs()
+	assert_eq(gs.cell_price(gs.content.station("ojo_de_ambar")), 390)
+	assert_eq(gs.cell_price(gs.content.station("bastion_ceniza")), 650)
+	gs.station_id = "ojo_de_ambar"
+	gs.credits = 1000
+	assert_true(gs.buy_cells(2))
+	assert_eq(gs.credits, 220)
+	assert_eq(gs.cells(), 2)
+	assert_false(gs.buy_cells(1), "no llega el dinero")
+	gs.station_id = "granero_cuna"
+	gs.credits = 1000
+	assert_false(gs.buy_cells(1), "no vende células")
+	_cleanup(gs)
+
+
+func test_galaxy_roundtrip():
+	var gs := _gs()
+	gs.hold.add("celula_energia", 2)
+	gs.jump("cuna_verde")
+	gs.add_debt(50)
+	gs.record_pirate_down()
+	gs.add_recharge(30.0)
+	gs.station_id = "granero_cuna"
+	var d: Dictionary = JSON.parse_string(JSON.stringify(gs.to_dict()))
+	assert_eq(int(d.version), 2)
+	var gs2 := _gs()
+	gs2.load_dict(d)
+	assert_eq(gs2.system_id, "cuna_verde")
+	assert_eq(gs2.visited, ["brasa", "cuna_verde"])
+	assert_eq(gs2.debt, 50)
+	assert_eq(gs2.galaxy_seed, gs.galaxy_seed)
+	assert_eq(gs2.pirates_alive(4), 3)
+	assert_eq(gs2.recharge_minutes, 30.0)
+	assert_eq(gs2.station_id, "granero_cuna")
+	_cleanup(gs)
+	_cleanup(gs2)
+
+
+func test_death_far_away_returns_home():
+	var gs := _gs()
+	gs.system_id = "yunque"
+	gs.station_id = "taller_yunque"
+	gs.ship_destroyed()
+	assert_eq(gs.system_id, "brasa")
+	assert_eq(gs.station_id, "")
+	assert_eq(gs.location, "base")
 	_cleanup(gs)

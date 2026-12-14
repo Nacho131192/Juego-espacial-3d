@@ -6,6 +6,8 @@ var items: Dictionary = {}
 var crops: Dictionary = {}
 var recipes: Dictionary = {}
 var upgrades: Dictionary = {}
+var systems: Dictionary = {}
+var stations: Dictionary = {}
 
 
 func load_all(root := "res://data") -> void:
@@ -13,6 +15,11 @@ func load_all(root := "res://data") -> void:
 	crops = _load_dir(root + "/crops")
 	recipes = _load_dir(root + "/recipes")
 	upgrades = _load_dir(root + "/upgrades")
+	systems = _load_dir(root + "/systems")
+	stations = {}
+	for s: SystemData in systems.values():
+		for st: StationData in s.stations:
+			stations[st.id] = st
 
 
 func item(id: String) -> ItemData:
@@ -29,6 +36,14 @@ func recipe(id: String) -> RecipeData:
 
 func upgrade(id: String) -> UpgradeData:
 	return upgrades.get(id)
+
+
+func system(id: String) -> SystemData:
+	return systems.get(id)
+
+
+func station(id: String) -> StationData:
+	return stations.get(id)
 
 
 func crop_for_seed(seed_id: String) -> CropData:

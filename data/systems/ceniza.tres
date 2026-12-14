@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="SystemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/belt_data.gd" id="1_ruhmg"]
+[ext_resource type="Script" path="res://scripts/data/planet_data.gd" id="2_et06l"]
+[ext_resource type="Script" path="res://scripts/data/system_data.gd" id="3_8i3ge"]
+[ext_resource type="Script" path="res://scripts/data/station_data.gd" id="4_xuwj4"]
+
+[sub_resource type="Resource" id="Resource_u1x0r"]
+script = ExtResource("1_ruhmg")
+display_name = "Chatarral"
+kind = "zona_rocosa"
+center = Vector3(3000, 0, -4000)
+crystal_chance = 0.3
+
+[sub_resource type="Resource" id="Resource_j24d0"]
+script = ExtResource("2_et06l")
+display_name = "Ceniza"
+position = Vector3(-4000, 0, -6000)
+radius = 700.0
+color_a = Color(0.25, 0.22, 0.22, 1)
+color_b = Color(0.12, 0.1, 0.1, 1)
+
+[sub_resource type="Resource" id="Resource_k6jfe"]
+script = ExtResource("4_xuwj4")
+id = "bastion_ceniza"
+display_name = "Bastión Ceniza"
+kind = "pirata"
+owner = "Hermandad de la Ceniza"
+position = Vector3(-2500, 200, -4800)
+sells_cells = true
+cell_price_factor = 2.5
+
+[resource]
+script = ExtResource("3_8i3ge")
+id = "ceniza"
+display_name = "Ceniza"
+zone = "frontera"
+map_position = Vector2(-9, -13)
+star_type = "enana_roja"
+star_color = Color(1, 0.4, 0.25, 1)
+danger = 3
+pirate_count = 6
+danger_center = Vector3(2000, 0, -2000)
+planets = Array[ExtResource("2_et06l")]([SubResource("Resource_j24d0")])
+belts = Array[ExtResource("1_ruhmg")]([SubResource("Resource_u1x0r")])
+stations = Array[ExtResource("4_xuwj4")]([SubResource("Resource_k6jfe")])
+unique = "Mercado negro"
+blurb = "Refugio pirata. Compra carga ilegal y vende células, muy caras."
+sky_neb1 = Color(0.2, 0.05, 0.05, 1)
+sky_neb2 = Color(0.35, 0.12, 0.05, 1)

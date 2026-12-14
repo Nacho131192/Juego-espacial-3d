@@ -8,6 +8,13 @@ cristal en el espacio, cultivas en tu huerto, fabricas productos, los vendes en 
 estación, mejoras tu nave y reparas la base. Los días duran 15 minutos y la partida
 se guarda al dormir.
 
+**Etapa 2, parte 1, galaxia y viaje:** diez sistemas estelares, cada uno con su
+carácter. Saltas entre ellos desde el mapa galáctico gastando células de energía
+(ocupan bodega, y con la bodega llena llegas menos lejos). Junto a las estrellas
+amarillas, blancas y azules recargas células gratis, despacio. Dentro de cada sistema
+viajas en supercrucero. Si te quedas sin células, puedes pedir un remolque (y quedar
+a deber). Los cultivos crecen aunque no los riegues, pero dan menos cosecha.
+
 ## Cómo jugar
 
 1. Descarga [Godot 4.8](https://godotengine.org/download) (versión normal, no .NET).
@@ -33,6 +40,10 @@ La **E** es la tecla de acción. Abajo en el centro hay una barra: eliges qué h
 | Espacio o clic | Disparar con el láser elegido |
 | E | Aterrizar en la base / atracar en la estación. Con "Dormir" elegido, dormir (sin enemigos cerca) |
 | Clic | Controlar con el ratón (Esc lo suelta) |
+| N | Panel del sistema: destinos, estaciones y peligro; elige destino |
+| J | Supercrucero hacia el destino elegido (otra vez lo corta) |
+| Shift en supercrucero | Sobrecarga: el doble de rápido, pero luego 10 s sin turbo ni disparo |
+| M | Mapa galáctico: saltar a otro sistema o pedir remolque |
 
 **A pie, en la base** · barra: `1 Azada` · `2 Regadera` · `3 Semillas`
 

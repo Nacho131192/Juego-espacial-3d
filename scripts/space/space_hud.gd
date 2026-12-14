@@ -19,9 +19,13 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	stats.text = "DÍA %d · %s\nCRÉDITOS  %d\nBODEGA  %d / %d" % [
-		GameState.clock.day, GameState.clock.time_string(), GameState.credits,
-		GameState.hold.total(), GameState.hold.capacity]
+	var sys := GameState.current_system()
+	var text := "SISTEMA %s · DÍA %d · %s\nCRÉDITOS  %d" % [
+		sys.display_name if sys else "?", GameState.clock.day, GameState.clock.time_string(), GameState.credits]
+	if GameState.debt > 0:
+		text += "   DEUDA %d" % GameState.debt
+	text += "\nBODEGA  %d / %d   CÉLULAS %d" % [GameState.hold.total(), GameState.hold.capacity, GameState.cells()]
+	stats.text = text
 	var slot: int = player.slot if player else 0
 	bar.show_slots(["Láser combate", "Láser minero", "Dormir"], slot)
 	hull_bar.max_value = GameState.max_hull
@@ -29,6 +33,11 @@ func _process(delta: float) -> void:
 	prompt_label.text = _prompt
 	if _prompt == "" and player and player.slot == player.SLEEP_SLOT:
 		prompt_label.text = "E: dormir en la nave (guarda la partida)"
+	var flight := get_parent()
+	if _prompt == "" and flight and flight.has_method("hud_supercruise_text"):
+		var sc: String = flight.hud_supercruise_text()
+		if sc != "":
+			prompt_label.text = sc
 	_warning_time -= delta
 	if _warning_time <= 0.0:
 		warning_label.text = ""

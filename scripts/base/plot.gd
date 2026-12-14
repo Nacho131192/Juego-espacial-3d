@@ -42,8 +42,8 @@ func get_prompt() -> String:
 			var c := GameState.content.crop(p.crop_id)
 			var it := GameState.content.item(c.harvest_id)
 			if farm.is_ready(index):
-				return "E: cosechar %s" % it.display_name
-			var w := "regada" if p.watered else "sin regar · 2: regadera · E: regar"
+				return "E: cosechar %d × %s" % [farm.harvest_amount(index), it.display_name]
+			var w := "regada" if p.watered else "sin regar (da menos cosecha) · 2: regadera · E: regar"
 			return "%s (%d/%d días) · %s" % [it.display_name, p.days_grown, c.days_to_grow, w]
 
 
