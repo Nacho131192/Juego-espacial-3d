@@ -53,13 +53,29 @@ Con esta parte termina la Etapa 2.
 ### 5.1 Ofertas
 - Cada estación ofrece **de 3 a 5 encargos**, según su tipo (tabla 7.1). Las ofertas se renuevan al empezar cada día y salen de la semilla de la partida y del día, así que se pueden reproducir en las pruebas. **(Claude)**
 - Una oferta que no aceptas desaparece al día siguiente.
-- Solo se ofrecen encargos que se pueden cumplir **con la nave de serie**: el destino está a una distancia que el motor sin mejoras puede saltar (en uno o varios saltos por estaciones que venden células o estrellas que recargan) y lo pedido existe en el juego. No depende de las mejoras ni de las células que lleves, para que las ofertas sigan saliendo solo de la semilla y el día. No se ofrece explorar si ya visitaste todos los sistemas. **(Claude)**
+- Las ofertas **no dependen de la nave que tengas**: salen solo de la semilla y el día. Puede aparecer un encargo que tu nave todavía no puede hacer; se ve, pero no se acepta hasta cumplir sus requisitos (5.2 bis). **(autor)**
+- Lo pedido siempre existe en el juego y el destino siempre se puede alcanzar con alguna nave del juego. No se ofrece explorar si ya visitaste todos los sistemas. **(Claude)**
 - **Los pedidos no piden lo que vende la propia estación que los ofrece.** Sí pueden pedir algo que se compra en otro sistema: ir a buscarlo es comerciar, y el pago se calcula para que compense el viaje sin dar ganancia segura por comprar y entregar en el mismo sitio. **(Claude)**
 
 ### 5.2 Dónde se ven y se aceptan
 - **En cada estación**, en una pestaña nueva **Encargos**, junto a Vender, Comprar y Taller. **(autor)**
 - **En la base**, en un **tablón de encargos** junto a la consola de reparación, con las ofertas de la estación del sistema en el que está la base (hoy, Ojo de Ámbar en Brasa). **(autor)** Desde el tablón también se aceptan. La carga del encargo va a la bodega de la nave, que está aterrizada al lado. **(Claude)**
 - Los encargos se entregan en la estación de destino, desde la misma pestaña. El tablón de la base no sirve para entregar. **(Claude)**
+
+### 5.2 bis Requisitos de nave **(autor)**
+- Cualquier nave puede hacer cualquier encargo **si cumple los requisitos de su tipo**. Hoy solo tienes una nave; cuando haya varias, la regla sirve igual.
+- Cada oferta muestra sus requisitos y si tu nave los cumple (en verde o en rojo). Si falta alguno, el botón de aceptar se desactiva y dice cuál: «Necesitas 2 plazas de pasajero libres».
+- Requisitos por tipo **(Claude)**:
+
+| Requisito | Tipos que lo piden | Cómo se cumple hoy |
+|---|---|---|
+| **Hueco en la bodega** para la carga del encargo | Carga, mercancía fresca, ilegal, recuperar carga (1 hueco para la cápsula) | Vaciar la bodega o la Bodega ampliada |
+| **Plazas de pasajero libres** | Pasajeros | Módulo de pasaje (en el futuro, nave de pasaje) |
+| **Alcance de salto**: el salto más largo de la ruta más corta hasta el destino, con la bodega vacía | Todos los que llevan a otro sistema (transporte, explorar, caza de piratas en otro sistema) | Motor de salto mejorado |
+| **Casco mínimo** (provisional: 150) en sistemas de peligro alto (Ceniza y Umbral) | Caza de piratas, recuperar carga y explorar en esos sistemas | Casco reforzado |
+
+- Los requisitos se comprueban **al aceptar**. Si después cambias algo (por ejemplo, desmontas el módulo con pasajeros a bordo), el juego no te deja hacerlo mientras el encargo siga activo. **(Claude)**
+- Aviso: el alcance real baja con la carga (hasta un 30 % con la bodega llena), así que cumplir el requisito con la bodega vacía no garantiza el salto con la bodega llena. La oferta lo recuerda cuando vas justo. **(Claude)**
 
 ### 5.3 Límite
 - Como mucho **3 encargos activos** a la vez. **(autor)**
@@ -187,7 +203,7 @@ Con esta parte termina la Etapa 2.
 ### 7.4 Módulo de pasaje **(autor)**
 - Mejora de nave que se compra en el **Taller** de las estaciones comerciales y de Encrucijada. **(Claude)**
 - Da **4 plazas** de pasajero y resta **6 huecos de bodega** mientras está instalado (con la bodega de serie, 20 pasa a 14; con la ampliada, 40 pasa a 34). Esos huecos no cuentan como carga para el alcance de salto. **(Claude)**
-- Se puede **desmontar** en el Taller para recuperar la bodega (sin devolver el dinero), y volver a montar gratis. **(Claude)**
+- Se puede **desmontar** en el Taller para recuperar la bodega (sin devolver el dinero), y volver a montar gratis. No se puede desmontar con pasajeros a bordo. **(Claude)**
 - Provisional: 900 créditos.
 - Los pasajeros no ocupan bodega ni pesan para el alcance. **(Claude)**
 - Cuando haya varias naves, la **nave de pasaje** tendrá plazas de serie. Los encargos piden «plazas libres», así que encajará sin cambios. **(autor)**
@@ -196,7 +212,7 @@ Con esta parte termina la Etapa 2.
 
 Cada entrega termina con el juego jugable. **(Claude)**
 
-1. **Núcleo y tipos de entregar.** Registro de encargos, generador de ofertas, guardado, pestaña Encargos, tablón de la base, diario (B), avisos, marcas en el mapa, **módulo de pasaje** y los tipos **carga, pasajeros, suministro, temporada, mineral y explorar**. **(autor: el módulo ya en esta entrega)**
+1. **Núcleo y tipos de entregar.** Registro de encargos, generador de ofertas, requisitos de nave, guardado, pestaña Encargos, tablón de la base, diario (B), avisos, marcas en el mapa, **módulo de pasaje** y los tipos **carga, pasajeros, suministro, temporada, mineral y explorar**. **(autor: el módulo ya en esta entrega)**
 2. **Tipos con mecánica propia.** Mercancía fresca, carga ilegal con escaneo, caza de piratas, recuperar carga con su cápsula y, si el autor lo aprueba, las recetas como recompensa.
 
 ## 9. Lo que queda a criterio del constructor
