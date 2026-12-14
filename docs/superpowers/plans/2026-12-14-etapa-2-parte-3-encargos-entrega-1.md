@@ -8,6 +8,8 @@
 
 **Tech Stack:** Godot 4.8, GDScript, ejecutor de pruebas propio (`tests/test_runner.gd`).
 
+**Orden:** se ejecuta **después** del plan de interfaz (`2026-12-14-interfaz-estilo-c.md`). Las pantallas de este plan usan `UiStyle` y siguen las maquetas del [lienzo](https://claude.ai/artifact/9sCYi96WGDNbvujDs9DG1f): «Encargos» (C · Placas de taller), 14 · Tablón y 15 · Bitácora.
+
 **Spec:** [`docs/superpowers/specs/2026-12-14-etapa-2-parte-3-encargos-design.md`](../specs/2026-12-14-etapa-2-parte-3-encargos-design.md) (apartado 8, entrega 1).
 
 ## Global Constraints
@@ -21,6 +23,7 @@
 - Requisitos de nave: transporte → capacidad libre en la bodega; pasajeros → módulo de pasaje (plazas libres); pedidos y explorar → ninguno.
 - Módulo de pasaje: 4 plazas, resta 6 huecos de bodega, 900 créditos (provisional), se monta y desmonta en el Taller, no se desmonta con pasajeros a bordo.
 - Cada tarea acaba con un commit en la rama de trabajo con el pie de autoría de la sesión.
+- Toda pantalla nueva usa `UiStyle` (placas, botones, rótulos, iconos `caja`, `pasajeros`, `pedido`, `explorar`, `mineral`, `diamante`) y su maqueta.
 
 ## Review Focus
 
@@ -198,7 +201,7 @@
   - `test_contracts_tab_lists_offers`: abrir Ojo de Ámbar (helper `_open`); existe la pestaña `Encargos` y hay al menos un botón «Aceptar».
   - `test_contracts_tab_deliver_button`: con una carga activa cuyo `dest` es la estación abierta, aparece «Entregar» habilitado; al pulsarlo (`emit_signal("pressed")`) sube `GameState.credits`.
 - [ ] **Step 2: Run** → FAIL.
-- [ ] **Step 3: Implement** `ContractBoard` y la pestaña: `station.gd` llama a `board.show_for([st.id], st.id)` en `_refresh()` y pone en `info` los textos de `changed`.
+- [ ] **Step 3: Implement** `ContractBoard` según la maqueta «Encargos» (filas con icono por tipo, requisitos en verde `✓` o rojo `✕`, precio en melocotón, columna «Para entregar aquí» con barra de avance y placa de bitácora) y la pestaña: `station.gd` llama a `board.show_for([st.id], st.id)` en `_refresh()` y pone en `info` los textos de `changed`.
 - [ ] **Step 4: Run** → `ALL PASSED`.
 - [ ] **Step 5: Commit** «Estación: pestaña Encargos».
 
@@ -211,7 +214,7 @@
 
 **Interfaces:**
 - Produces: acción `"bitacora"` = `[KEY_B]`; entrada de ayuda en `space` y `base`: «Bitácora de encargos: activos, plazos y destino».
-- Produces: `class_name ContractLog extends "res://scripts/ui/modal_panel.gd"` con `func open() -> void`. Título «Bitácora de encargos (N / 3)». Por encargo: `describe`, «Quedan N días», pago, avance («12 / 20 entregados», «Datos: pendiente / conseguidos»), botón **Marcar destino** y botón **Abandonar** (el primer clic cambia el texto a «¿Seguro? Pierdes el pago y la carga», el segundo abandona). Sin encargos: «No tienes encargos. Míralos en la estación o en el tablón de la base.».
+- Produces: `class_name ContractLog extends "res://scripts/ui/modal_panel.gd"` con `func open() -> void`, según la maqueta 15 (días que quedan en grande, en naranja si queda 2 o menos; el marcado con borde naranja). Título «Bitácora de encargos (N / 3)». Por encargo: `describe`, «Quedan N días», pago, avance («12 / 20 entregados», «Datos: pendiente / conseguidos»), botón **Marcar destino** y botón **Abandonar** (el primer clic cambia el texto a «¿Seguro? Pierdes el pago y la carga», el segundo abandona). Sin encargos: «No tienes encargos. Míralos en la estación o en el tablón de la base.».
 - Produces: `GameState.marked_contract: String` (no se guarda); `space_flight.gd`: `func select_station_target(station_id: String) -> bool` (busca en el grupo `destinations` el de `label` igual al nombre de la estación y lo hace destino del supercrucero).
 
 - [ ] **Step 1: Write the failing tests:**
@@ -219,7 +222,7 @@
   - `test_log_abandon_needs_two_clicks`: el primer `pressed` deja el encargo activo; el segundo lo quita.
   - En `test_controls_help.gd`: la ayuda de `space` y la de `base` incluyen «Bitácora».
 - [ ] **Step 2: Run** → FAIL.
-- [ ] **Step 3: Implement.** B abre el diario en el espacio (como el mapa, sin panel abierto) y en la base (como TAB, si no hay ventana abierta). `space_flight.gd` conecta `GameState.contract_news` a `hud.show_warning` y `base.gd` a su `show_warning` (desconectar en `_exit_tree`). «Marcar destino» pone `marked_contract`; si el destino está en el sistema actual, llama a `select_station_target`. `galaxy_map.gd` dibuja un rombo dorado junto a los sistemas de los encargos activos (más grande en el marcado) y `system_info` añade «Encargos: N» cuando haya.
+- [ ] **Step 3: Implement.** B abre el diario en el espacio (como el mapa, sin panel abierto) y en la base (como TAB, si no hay ventana abierta). `space_flight.gd` conecta `GameState.contract_news` a `hud.show_warning` y `base.gd` a su `show_warning` (desconectar en `_exit_tree`). «Marcar destino» pone `marked_contract`; si el destino está en el sistema actual, llama a `select_station_target`. ``base.gd` y `space_hud.gd` añaden la placa fija «ENCARGOS · N / 3» (maquetas 02 y 03) con cada activo y sus días; `contract_news` también entra en `GameState.night_report` (plan de interfaz, tarea 8). `galaxy_map.gd` dibuja un rombo melocotón junto a los sistemas de los encargos activos (más grande en el marcado) y `system_info` añade «Encargos: N» cuando haya.
 - [ ] **Step 4: Run** → `ALL PASSED`.
 - [ ] **Step 5: Commit** «Bitácora de encargos (B), avisos y marcas en el mapa».
 
@@ -233,7 +236,7 @@
 **Interfaces:**
 - Consumes: `ContractBoard` (tarea 6), `GameState.board_stations()` (tarea 4).
 - Produces: `IndustryModels.notice_board() -> Node3D` (unos 15 000 triángulos en calidad alta: dos postes con zapata, tejadillo, tablero de corcho con marco, una docena de hojas clavadas con chinchetas, un farol; 1,6 m de ancho, 2,2 m de alto, frente a −Z) y `BaseModels.notice_board()` con caché, como los demás.
-- Produces: `contract_board_spot.gd` (extiende `interactable.gd`, `prompt = "E: tablón de encargos"`, `interact` llama a `base().open_contract_board()`); `ContractBoardUI` (extiende `modal_panel.gd`, título «Tablón de encargos — Ojo de Ámbar», nota «Lo que aceptes se carga en la bodega de tu nave.», contiene un `ContractBoard` con `show_for(GameState.board_stations(), "")`).
+- Produces: `contract_board_spot.gd` (extiende `interactable.gd`, `prompt = "E: tablón de encargos"`, `interact` llama a `base().open_contract_board()`); `ContractBoardUI` (extiende `modal_panel.gd`, maqueta 14, rótulo «TABLÓN DE ENCARGOS · EN TU BASE», título «Ojo de Ámbar · Brasa», chips de encargos y bodega, nota «Lo que aceptes se carga en la bodega de tu nave.», contiene un `ContractBoard` con `show_for(GameState.board_stations(), "")`).
 
 - [ ] **Step 1: Write the failing test** `test_contract_board_in_base`: instanciar la base; hay un nodo en el grupo `interactables` con el texto «tablón» en `get_prompt()`, a menos de 4 m de la consola de reparación; `open_contract_board()` añade un `ContractBoardUI` al HUD.
 - [ ] **Step 2: Run** → FAIL.

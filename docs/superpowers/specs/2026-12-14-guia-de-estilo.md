@@ -52,6 +52,19 @@ Un aspecto **pulido y coherente, hecho con código**, que dé al espacio un tono
 ### Cielo
 - *Shader* de cielo generado por código: nebulosas, polvo oscuro y estrellas en el espacio; degradado, nubes y disco solar en la base. Sus colores vienen de la ficha del sistema.
 
+## Interfaz (aprobada por el autor el 2026-12-14: estilo C, «placas de taller»)
+
+Maquetas de todas las pantallas: [lienzo «Interfaces de Nave 3D»](https://claude.ai/artifact/9sCYi96WGDNbvujDs9DG1f). Salió de comparar tres direcciones (holograma de cabina, cuaderno del granjero y placas de taller) inspiradas en Elite Dangerous, Star Citizen, Stardew Valley y Albion.
+
+- **Placas opacas** de metal oscuro (`#1A2130`, filas `#202839`, fila destacada `#263149`, fondos de chip `#232C3E`) con **cantos biselados** de 8–10 px. Nunca texto sobre fondo transparente.
+- **Cabecera de cada ventana:** franja de peligro naranja (`#F26B1F`), un rótulo pequeño en mayúsculas (`#9AA6BD`) y el título grande.
+- **Colores con significado:** azul de motor `#59B3FF` = se puede pulsar; naranja `#F26B1F` = seleccionado, marcado o urgente; créditos siempre en melocotón `#FFC59E`; verde `#7CE0A3` = se cumple; rojo claro `#FF9C8A` = no se puede; texto secundario `#B9C3D6`.
+- **Tipografías:** Space Grotesk (títulos y cifras) e Inter (texto), ambas de licencia libre (OFL).
+- **Iconos** dibujados a mano en SVG con trazo de 2,2 px, sin emojis.
+- **Todo botón desactivado dice por qué** («Te faltan 12 Trigo solar»).
+- **Estado siempre a la vista:** en la base y en el espacio, placas fijas con día, créditos, bodega o mochila y los encargos activos.
+- **Excepción cálida:** las cartas y los diálogos de la historia van en una hoja de papel dentro del marco metálico.
+
 ## Errores que hay que evitar
 Los encontró la prueba:
 - Niebla densa: apaga todos los colores.
@@ -64,7 +77,6 @@ Los encontró la prueba:
 - Hierba y árboles que se mueven.
 - Polvo y partículas en el aire.
 - Ciclo completo de día y noche.
-- Interfaz y menús a juego con este estilo.
 
 ## Cuándo se aplica
 - Todo lo nuevo de la Etapa 2 se hace ya con esta guía.
