@@ -127,6 +127,26 @@ static func at(pos: Vector3, rot_deg := Vector3.ZERO) -> Transform3D:
 
 ## Caja con los cantos redondeados (r) en "k" pasos.
 func rbox(xf: Transform3D, size: Vector3, r: float, col: Color, k := 2) -> void:
+	if quality() == 0:
+		# Calidad baja: caja sencilla de cantos vivos (12 triángulos).
+		var hb := size * 0.5
+		var bb := xf.basis.orthonormalized()
+		for w in 3:
+			var u := (w + 1) % 3
+			var v := (w + 2) % 3
+			for s in [-1.0, 1.0]:
+				var corners := []
+				for c in [[-1.0, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.0, 1.0]]:
+					var p := Vector3.ZERO
+					p[w] = s * hb[w]
+					p[u] = c[0] * hb[u]
+					p[v] = c[1] * hb[v]
+					corners.append(xf * p)
+				var n := Vector3.ZERO
+				n[w] = s
+				n = bb * n
+				quad(corners[0], corners[1], corners[2], corners[3], n, n, n, n, col)
+		return
 	k = maxi(k - (2 - quality()), 1)
 	var h := size * 0.5
 	r = minf(r, minf(h.x, minf(h.y, h.z)) * 0.98)
