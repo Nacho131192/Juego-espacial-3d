@@ -59,6 +59,7 @@ func _ready() -> void:
 	row.add_child(_canvas)
 	var side := VBoxContainer.new()
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side.custom_minimum_size.x = 0
 	side.add_theme_constant_override("separation", 10)
 	row.add_child(side)
 
@@ -74,6 +75,7 @@ func _ready() -> void:
 	ibox.add_theme_constant_override("separation", 8)
 	scroll.add_child(ibox)
 	_info_title = UiStyle.eyebrow("")
+	_info_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ibox.add_child(_info_title)
 	_info = make_label("", Color("#D5DBE6"), 15)
 	_info.add_theme_constant_override("line_spacing", 4)
@@ -97,11 +99,13 @@ func _ready() -> void:
 	_warning.add_theme_font_override("font", UiStyle.font(600))
 	warning_plate.add_child(_warning)
 
-	var buttons := HBoxContainer.new()
+	# Uno encima del otro: así un texto largo no ensancha la ventana.
+	var buttons := VBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 8)
 	side.add_child(buttons)
 	_jump_button = UiStyle.button("", "primary")
 	_jump_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_jump_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_jump_button.add_theme_font_size_override("font_size", 16)
 	_jump_button.pressed.connect(_on_jump)
 	buttons.add_child(_jump_button)

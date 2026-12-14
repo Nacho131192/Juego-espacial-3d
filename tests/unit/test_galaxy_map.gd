@@ -117,3 +117,19 @@ func test_route_hint_when_out_of_range() -> void:
 	assert_eq(GalaxyMap.route_hint("cuna_verde"), "", "a un salto no hace falta ruta")
 	var hint: String = GalaxyMap.route_hint("caldera")
 	assert_true(hint.begins_with("Fuera de alcance en un salto: ve por "), hint)
+
+
+func test_map_fits_on_a_small_screen_for_every_system() -> void:
+	_fresh()
+	var tree := Engine.get_main_loop() as SceneTree
+	var old_size := tree.root.size
+	tree.root.size = Vector2i(1152, 648)
+	var m = await _open_map()
+	var screen := Rect2(Vector2.ZERO, Vector2(1152, 648))
+	for id: String in GameState.content.systems:
+		m.select(id)
+		await tree.process_frame
+		await tree.process_frame
+		assert_true(screen.encloses(m.panel.get_global_rect()), "%s: mapa %s" % [id, m.panel.get_global_rect()])
+	m.free()
+	tree.root.size = old_size

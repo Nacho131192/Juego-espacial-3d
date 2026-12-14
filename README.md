@@ -96,5 +96,6 @@ godot --headless --path . -s res://tests/test_runner.gd
 - `scripts/core/`: lógica del juego (inventario, reloj, huerto, fábrica, mercado)
 - `scripts/autoload/`: estado de la partida, guardado y cambio de escenas
 - `data/`: fichas de contenido (objetos, cultivos, recetas, mejoras)
+- `ui/`: fuentes (Space Grotesk e Inter, licencia OFL), iconos y fondo del menú de la interfaz en estilo C
 - `tests/`: tests automáticos
 - `docs/`: documento de diseño y planes

@@ -39,7 +39,14 @@ static var _fonts := {}
 
 
 func _ready() -> void:
-	get_tree().root.theme = make_theme()
+	var t := make_theme()
+	get_tree().root.theme = t
+	# Una CanvasLayer corta la herencia del tema de la raíz: el HUD, las ventanas,
+	# la ayuda y los mensajes miran el tema por defecto, así que se mezcla también allí.
+	var def := ThemeDB.get_default_theme()
+	def.merge_with(t)
+	def.default_font = t.default_font
+	def.default_font_size = t.default_font_size
 
 
 ## Fuente con peso: Inter (texto) o Space Grotesk (títulos y cifras).

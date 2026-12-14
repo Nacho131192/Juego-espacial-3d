@@ -218,3 +218,24 @@ func test_tabs_switch_content() -> void:
 	s.show_tab(2)
 	assert_true(s.upgrade_list.is_visible_in_tree())
 	s.free()
+
+
+func test_pages_do_not_run_into_the_bottom_row() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var old_size := tree.root.size
+	tree.root.size = Vector2i(1152, 648)
+	var s := _open("brasa", "ojo_de_ambar", 50)
+	GameState.debt = 120
+	GameState.hull = 20
+	s._refresh()
+	for tab in 3:
+		s.show_tab(tab)
+		await tree.process_frame
+		await tree.process_frame
+		var page: Control = s._pages[tab]
+		var bottom: float = s.undock_button.get_global_rect().position.y
+		assert_true(page.get_global_rect().end.y <= bottom + 0.5,
+			"pestaña %d termina en %s y la fila de abajo empieza en %s" % [tab, page.get_global_rect().end.y, bottom])
+	GameState.debt = 0
+	s.free()
+	tree.root.size = old_size
