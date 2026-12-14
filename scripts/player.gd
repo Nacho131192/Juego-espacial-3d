@@ -37,6 +37,12 @@ const SLEEP_SLOT := 2
 @export var camera_offset := Vector3(0, 2.6, 10.0)
 @export var camera_smoothing := 8.0
 
+## Modelo de alto detalle (BaseModels.ship): escala y desplazamiento para encajar en la caja de choque.
+const SHIP_SCALE := 0.5
+const SHIP_OFFSET := Vector3(0, 0, 0.55)
+## Salida de las dos toberas en coordenadas de "Model" (ya escaladas).
+const NOZZLES := [Vector3(-0.725, -0.025, 2.46), Vector3(0.725, -0.025, 2.46)]
+
 var alive := true
 var speed := 0.0
 var throttle := 0.0
@@ -57,6 +63,9 @@ var _fire_cooldown := 0.0
 var _invulnerable := 0.0
 var _shake := 0.0
 var _next_gun := 0
+## Llamas de las toberas: se alargan y brillan más con la velocidad.
+var _flames: Array[MeshInstance3D] = []
+var _flame_mat: StandardMaterial3D
 
 @onready var model: Node3D = $Model
 @onready var camera: Camera3D = $Camera3D
@@ -68,10 +77,63 @@ var _next_gun := 0
 
 func _ready() -> void:
 	add_to_group("player")
+	_build_model()
 	throttle = cruise_speed
 	speed = 0.0
 	velocity = Vector3.ZERO
 	snap_camera()
+
+
+## Sustituye las piezas antiguas de la escena por la nave de alto detalle y le pone llamas.
+func _build_model() -> void:
+	for c in model.get_children():
+		if c is MeshInstance3D:
+			(c as MeshInstance3D).visible = false
+	var ship := BaseModels.ship(false)
+	ship.scale = Vector3.ONE * SHIP_SCALE
+	ship.position = SHIP_OFFSET
+	model.add_child(ship)
+	# Los disparos salen de los cañones del morro y la luz del motor, de las toberas.
+	gun_left.position = Vector3(-0.275, -0.14, -1.5)
+	gun_right.position = Vector3(0.275, -0.14, -1.5)
+	engine_light.position = Vector3(0, 0.1, 3.6)
+	engine_light.light_color = Color(1.0, 0.72, 0.42)
+	_flame_mat = StandardMaterial3D.new()
+	_flame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_flame_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_flame_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_flame_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_flame_mat.albedo_color = Color(1.0, 0.62, 0.3, 0.55)
+	_flame_mat.vertex_color_use_as_albedo = true
+	# Cono de llama: dos capas (núcleo claro y halo anaranjado), con la base en la tobera.
+	for nozzle: Vector3 in NOZZLES:
+		var flame := MeshInstance3D.new()
+		flame.mesh = _flame_mesh()
+		flame.material_override = _flame_mat
+		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		flame.position = nozzle
+		model.add_child(flame)
+		_flames.append(flame)
+
+
+static func _flame_mesh() -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sides := 16
+	for layer in 2:
+		var r := 0.17 if layer == 0 else 0.11
+		var col := Color(1.0, 0.55, 0.25, 0.45) if layer == 0 else Color(1.0, 0.92, 0.75, 0.8)
+		var length := 1.0 if layer == 0 else 0.65
+		for i in sides:
+			var a0 := TAU * i / sides
+			var a1 := TAU * (i + 1) / sides
+			st.set_color(col)
+			st.add_vertex(Vector3(cos(a0) * r, sin(a0) * r, 0))
+			st.set_color(Color(col.r, col.g * 0.6, col.b * 0.4, 0.0))
+			st.add_vertex(Vector3(0, 0, length))
+			st.set_color(col)
+			st.add_vertex(Vector3(cos(a1) * r, sin(a1) * r, 0))
+	return st.commit()
 
 
 ## Coloca la cámara detrás de la nave sin animación (tras aparecer o teletransportar).
@@ -164,7 +226,14 @@ func _fly(delta: float) -> void:
 	if hit:
 		_crash(hit)
 
-	engine_light.light_energy = 0.8 + speed / 30.0
+	engine_light.light_energy = 0.4 + speed / 70.0
+	# Llamas: cortas al ralentí, largas a toda máquina y con turbo.
+	var power := clampf(speed / turbo_speed, 0.0, 1.0)
+	for flame in _flames:
+		flame.visible = model.visible and speed > 0.5
+		flame.scale = Vector3(0.75 + power * 0.5, 0.75 + power * 0.5, 0.6 + power * 4.5 + randf() * 0.25 * power)
+	if _flame_mat:
+		_flame_mat.albedo_color.a = 0.35 + power * 0.6
 
 
 func _crash(hit: KinematicCollision3D) -> void:
