@@ -30,6 +30,11 @@ var _last_prompt := ""
 func _ready() -> void:
 	add_to_group("character")
 	spring.add_excluded_object(get_rid())
+	# El modelo antiguo de la escena (cápsula y casco) se sustituye por el de alto detalle.
+	for c in model.get_children():
+		if c is Node3D:
+			(c as Node3D).visible = false
+	model.add_child(BaseModels.character())
 	_update_seed()
 
 

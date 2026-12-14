@@ -67,7 +67,8 @@ func _ready() -> void:
 func _apply_new_look() -> void:
 	for path in ["Ground/Mesh", "Pad", "PadRing", "Stars", "Planet", "Habitat/Floor", "Habitat/Roof",
 			"Habitat/Pillar1", "Habitat/Pillar2", "Habitat/Pillar3", "Habitat/Pillar4", "Habitat/Lamp",
-			"FactoryMachine/Mesh", "FactoryMachine/Chimney", "StorageChest/Mesh"]:
+			"FactoryMachine/Mesh", "FactoryMachine/Chimney", "StorageChest/Mesh", "Bed/Mesh", "Bed/Pillow",
+			"RepairConsole/Mesh", "RepairConsole/Screen"]:
 		var node := get_node_or_null(path)
 		if node != null:
 			node.visible = false
@@ -81,6 +82,8 @@ func _apply_new_look() -> void:
 	machine.scale = Vector3.ONE * 1.25
 	$FactoryMachine.add_child(machine)
 	$StorageChest.add_child(BaseModels.storage_box())
+	$Bed.add_child(BaseModels.bed())
+	$RepairConsole.add_child(BaseModels.console())
 	sun.directional_shadow_max_distance = 140.0
 
 

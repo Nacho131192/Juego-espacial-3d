@@ -22,7 +22,7 @@ static var _rng := RandomNumberGenerator.new()
 
 @export var index := 0
 
-@onready var soil: MeshInstance3D = $Soil
+@onready var old_soil: MeshInstance3D = $Soil
 @onready var plant: MeshInstance3D = $Plant
 @onready var rubble: Node3D = $Rubble
 
@@ -31,16 +31,29 @@ var plants: Node3D
 var ready_marker: MeshInstance3D
 
 var _soil_mat: StandardMaterial3D
+## Tierra con surcos: una sola malla que comparten todas las parcelas.
+static var _soil_mesh: Mesh
+static var _soil_quality := -1
 var _shown_crop := ""
 
 
 func _ready() -> void:
 	add_to_group("plots")
+	# Lo antiguo de la escena (caja de tierra, bola y cascotes) ya no se usa.
+	old_soil.visible = false
+	plant.visible = false
+	for c in rubble.get_children():
+		c.visible = false
+	rubble.add_child(BaseModels.rubble())
+	add_child(BaseModels.plot_frame())
+	var soil := MeshInstance3D.new()
+	soil.mesh = _get_soil_mesh()
 	_soil_mat = StandardMaterial3D.new()
+	_soil_mat.vertex_color_use_as_albedo = true
+	_soil_mat.roughness = 1.0
+	_soil_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	soil.material_override = _soil_mat
-	plant.visible = false   # El modelo antiguo (una bola) ya no se usa.
-	# Marco de madera alrededor de la tierra.
-	LowPoly.add(self, LowPoly.box(Vector3(2.3, 0.3, 2.3)), LowPoly.mat(BaseModels.WOOD.darkened(0.15)), Vector3(0, 0.08, 0))
+	add_child(soil)
 	plants = Node3D.new()
 	plants.name = "Plantas"
 	plants.position = Vector3(0, 0.25, 0)
@@ -50,6 +63,26 @@ func _ready() -> void:
 	ready_marker.visible = false
 	GameState.day_started.connect(func(_d): refresh())
 	refresh()
+
+
+## Tierra de la parcela: losa con surcos y terrones (en gris claro; el color lo pone el material).
+static func _get_soil_mesh() -> Mesh:
+	if _soil_mesh != null and _soil_quality == MeshKit.quality():
+		return _soil_mesh
+	_soil_quality = MeshKit.quality()
+	var m := MeshKit.new()
+	m.rbox(MeshKit.at(Vector3(0, 0.12, 0)), Vector3(2.08, 0.2, 2.08), 0.03, Color(0.9, 0.9, 0.9), 1)
+	for i in 9:
+		var x := -0.92 + i * 0.23
+		# Caballón a lo largo de Z, con terrones encima.
+		m.rbox(MeshKit.at(Vector3(x, 0.22, 0)), Vector3(0.17, 0.09, 2.0), 0.042, m.vary(Color(0.95, 0.95, 0.95), 0.05), 2)
+		if MeshKit.medium():
+			for j in 7:
+				m.rock(Transform3D(Basis.from_scale(Vector3(1, 0.6, 1)), Vector3(x + m.rand(-0.05, 0.05), 0.265, -0.9 + j * 0.3 + m.rand(-0.1, 0.1))),
+					m.rand(0.025, 0.05), 0.35, i * 7 + j, Color(0.85, 0.85, 0.85), 1, 0.08)
+	m.st.index()
+	_soil_mesh = m.st.commit()
+	return _soil_mesh
 
 
 func get_prompt() -> String:

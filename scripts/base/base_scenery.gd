@@ -33,7 +33,12 @@ static func build(base: Node3D) -> Node3D:
 	]
 	var spots := [[V.call(0, -16), 11.5], [V.call(-6, 10), 6.5], [V.call(-15, -2), 6.0], [V.call(-5, 20), 10.0],
 		[V.call(10.5, 3.6), 9.5], [V.call(24, -9), 5.0]]
-	var island := BaseModels.island(ISLAND_RX, ISLAND_RZ, paths, spots)
+	# Donde hay edificios o máquinas no crece la hierba.
+	var no_grass := [[V.call(-15, -5), 6.2], [V.call(-22.5, -6.5), 2.3], [V.call(-9, -10), 1.7], [V.call(23, -10), 6.0],
+		[V.call(32, -3), 5.2], [V.call(31, -15), 4.7], [V.call(22, 1), 3.4], [V.call(6.5, 21), 2.3], [V.call(10, 19.5), 2.3],
+		[V.call(-17, 18.5), 1.9], [V.call(-19.5, 16.5), 1.9], [V.call(2.5, 14.5), 2.9], [V.call(8, -6), 1.9], [V.call(17, -8.5), 1.9],
+		[V.call(-33, -9), 5.2], [V.call(37, 9), 4.2]]
+	var island := BaseModels.island(ISLAND_RX, ISLAND_RZ, paths, spots, 5, no_grass)
 	island.position = ISLAND_CENTER
 	root.add_child(island, true)
 
@@ -81,27 +86,18 @@ static func build(base: Node3D) -> Node3D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 21
 	for p in [Vector3(-29, 0, -2), Vector3(16, 0, 18), Vector3(-12, 0, 14), Vector3(27, 0, 12), Vector3(-30, 0, 14), Vector3(12, 0, -24)]:
-		put.call(BaseModels.tree(rng.randi() % 9), p, 0, rng.randf_range(1.2, 1.9))
+		put.call(BaseModels.tree(rng.randi() % 4), p, 0, rng.randf_range(1.2, 1.9))
 	for i in 18:
 		var a := rng.randf() * TAU
 		var d := rng.randf_range(0.5, 0.9)
-		put.call(BaseModels.rock(rng.randf_range(0.3, 0.9), i),
+		put.call(BaseModels.rock(snappedf(rng.randf_range(0.3, 0.9), 0.1), i % 6),
 			ISLAND_CENTER + Vector3(cos(a) * ISLAND_RX * d, 0, sin(a) * ISLAND_RZ * d), rng.randf() * 360.0)
-	for i in 70:
-		var a := rng.randf() * TAU
-		var d := rng.randf_range(0.15, 0.88)
-		put.call(BaseModels.grass_tuft(i), ISLAND_CENTER + Vector3(cos(a) * ISLAND_RX * d, 0, sin(a) * ISLAND_RZ * d),
-			0, rng.randf_range(0.8, 1.5))
 
 	# Drones en el aire y rocas flotando alrededor de la isla.
 	for p in [Vector3(10, 7, -3), Vector3(-9, 8.5, 15), Vector3(26, 6.5, 6)]:
 		put.call(BaseModels.drone(), p, rng.randf() * 360.0, 1.3)
 	for p in [Vector3(-52, -10, 12), Vector3(55, -14, 14), Vector3(-56, -3, -14), Vector3(58, -5, -10), Vector3(10, -8, 44)]:
-		var floating := Node3D.new()
-		floating.name = "RocaFlotante"
-		floating.position = p
-		LowPoly.add(floating, LowPoly.ico(rng.randf_range(1.2, 2.6), 0.45, int(p.x)), LowPoly.mat(BaseModels.CLIFF_DARK.lightened(0.1)))
-		root.add_child(floating, true)
+		put.call(BaseModels.floating_rock(snappedf(rng.randf_range(1.2, 2.6), 0.1), int(p.x)), p, rng.randf() * 360.0)
 	return root
 
 

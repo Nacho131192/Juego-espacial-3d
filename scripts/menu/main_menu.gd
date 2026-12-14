@@ -23,6 +23,28 @@ func _ready() -> void:
 	continue_button.pressed.connect(_on_continue)
 	quit_button.pressed.connect(func(): get_tree().quit())
 	name_edit.grab_focus()
+	_add_quality_option()
+
+
+## Ajuste de calidad gráfica: cuánto detalle tienen los modelos y cuánta hierba hay.
+func _add_quality_option() -> void:
+	var row := HBoxContainer.new()
+	var label := Label.new()
+	label.text = "Calidad gráfica"
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	var option := OptionButton.new()
+	for quality_name in MeshKit.QUALITY_NAMES:
+		option.add_item(quality_name)
+	option.selected = MeshKit.quality()
+	option.tooltip_text = "Alta: para tarjeta gráfica dedicada. Media o baja: para gráfica integrada."
+	option.item_selected.connect(func(index: int):
+		MeshKit.set_quality(index)
+		ModelKit.clear_cache())
+	row.add_child(option)
+	var box := quit_button.get_parent()
+	box.add_child(row)
+	box.move_child(row, quit_button.get_index())
 
 
 func _on_new() -> void:

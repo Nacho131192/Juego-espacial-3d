@@ -1,7 +1,58 @@
+class_name MeshKit
 extends RefCounted
 ## Constructor de mallas de alto detalle: acumula muchas piezas (cajas biseladas,
 ## piezas de torno, pieles, rocas) en UNA sola malla con color por vértice, para
 ## tener cientos de miles de triángulos con muy pocas llamadas de dibujo.
+
+## Calidad gráfica: 0 baja, 1 media, 2 alta. Se guarda en user://ajustes.cfg.
+const SETTINGS_PATH := "user://ajustes.cfg"
+const QUALITY_NAMES := ["Baja", "Media", "Alta"]
+static var _quality := -1
+
+
+static func quality() -> int:
+	if _quality < 0:
+		var cfg := ConfigFile.new()
+		if cfg.load(SETTINGS_PATH) == OK and cfg.has_section_key("graficos", "calidad"):
+			_quality = clampi(int(cfg.get_value("graficos", "calidad")), 0, 2)
+		else:
+			# Sin ajuste guardado: alta con tarjeta dedicada, media con integrada.
+			_quality = 2 if RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_DISCRETE_GPU else 1
+	return _quality
+
+
+static func set_quality(q: int, save := true) -> void:
+	_quality = clampi(q, 0, 2)
+	if save:
+		var cfg := ConfigFile.new()
+		cfg.load(SETTINGS_PATH)
+		cfg.set_value("graficos", "calidad", _quality)
+		cfg.save(SETTINGS_PATH)
+
+
+## Número de lados de una pieza redonda según la calidad.
+static func sides_for(n: int) -> int:
+	match quality():
+		0:
+			return maxi(int(n * 0.4), 5)
+		1:
+			return maxi(int(n * 0.65), 6)
+	return n
+
+
+## Elige un valor según la calidad (baja, media, alta).
+static func pick(low, mid, high):
+	return [low, mid, high][quality()]
+
+
+## Detalle menudo (clavos, remaches, tornillos): solo en calidad alta.
+static func fine() -> bool:
+	return quality() >= 2
+
+
+## Detalle intermedio: en calidad media y alta.
+static func medium() -> bool:
+	return quality() >= 1
 
 var st := SurfaceTool.new()
 var count := 0
@@ -76,6 +127,7 @@ static func at(pos: Vector3, rot_deg := Vector3.ZERO) -> Transform3D:
 
 ## Caja con los cantos redondeados (r) en "k" pasos.
 func rbox(xf: Transform3D, size: Vector3, r: float, col: Color, k := 2) -> void:
+	k = maxi(k - (2 - quality()), 1)
 	var h := size * 0.5
 	r = minf(r, minf(h.x, minf(h.y, h.z)) * 0.98)
 	var lists := []
@@ -121,6 +173,7 @@ func rbox(xf: Transform3D, size: Vector3, r: float, col: Color, k := 2) -> void:
 ## El lado visible queda a la derecha del sentido de avance del perfil (hacia fuera si sube).
 ## "smooth" suaviza también a lo largo del perfil; si no, cada tramo tiene su canto vivo.
 func lathe(xf: Transform3D, profile: Array, col: Color, sides := 32, smooth := false, cols: Array = []) -> void:
+	sides = sides_for(sides)
 	var nb := xf.basis.orthonormalized()
 	var seg_n := []
 	for i in profile.size() - 1:
@@ -171,7 +224,7 @@ func pipe(points: Array, r: float, col: Color, sides := 14) -> void:
 
 func ball(pos: Vector3, r: float, col: Color, sides := 16, squash := Vector3.ONE) -> void:
 	var prof := []
-	var n := maxi(sides / 2, 4)
+	var n := maxi(sides_for(sides) / 2, 3)
 	for i in n + 1:
 		var a := -PI * 0.5 + PI * i / n
 		prof.append(Vector2(cos(a) * r, sin(a) * r))
@@ -180,6 +233,7 @@ func ball(pos: Vector3, r: float, col: Color, sides := 16, squash := Vector3.ONE
 
 ## Anillo (toro) centrado en el eje Y de xf.
 func ring(xf: Transform3D, radius: float, thickness: float, col: Color, sides := 32, tube_sides := 10) -> void:
+	tube_sides = sides_for(tube_sides)
 	var prof := []
 	for i in tube_sides + 1:
 		var a := -TAU * i / tube_sides
@@ -262,6 +316,7 @@ func rock(xf: Transform3D, radius: float, roughness: float, seed_value: int, col
 		Vector3(0, -1, -t), Vector3(0, 1, -t), Vector3(t, 0, -1), Vector3(t, 0, 1), Vector3(-t, 0, -1), Vector3(-t, 0, 1)]
 	var f := [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8],
 		[3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]]
+	subdiv = maxi(subdiv - (2 - quality()), 0)
 	var faces := []
 	for c in f:
 		faces.append([(v[c[0]] as Vector3).normalized(), (v[c[1]] as Vector3).normalized(), (v[c[2]] as Vector3).normalized()])
@@ -293,6 +348,7 @@ func commit(parent: Node, kind := "mate", emission_color := Color.WHITE, energy 
 	if count == 0:
 		return null
 	var mi := MeshInstance3D.new()
+	st.index()
 	mi.mesh = st.commit()
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
