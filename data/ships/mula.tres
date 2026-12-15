@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="ShipData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ship_data.gd" id="1_tyi60"]
+
+[resource]
+script = ExtResource("1_tyi60")
+id = "mula"
+display_name = "Mula"
+description = "Nave pequeña de carga y minería: más bodega y un hueco grande para el láser minero, pero lenta y pesada."
+price = 7000
+hull = 150
+speed_mult = 0.8
+turn_mult = 0.75
+core_size = 2
+tool_sizes = Array[int]([2, 1])
+internal_sizes = Array[int]([3, 3, 3, 2])
+default_modules = {
+"core_motores": "motores_2c",
+"core_planta": "planta_2c",
+"core_salto": "salto_2c",
+"int_0": "bodega_3",
+"int_1": "bodega_3",
+"tool_0": "laser_minero_1",
+"tool_1": "laser_combate_1"
+}
+model_path = "res://assets/ships/nave_transporte.glb"
+collision_size = Vector3(5.6, 2, 9.6)
+nozzles = Array[Vector3]([Vector3(-1.35, 0.45, 4.6), Vector3(1.35, 0.45, 4.6), Vector3(-2.42, 0.31, 0.55), Vector3(2.42, 0.31, 0.55)])
+guns = Array[Vector3]([Vector3(-0.45, -0.3, -4.8), Vector3(0.45, -0.3, -4.8)])
+engine_light_pos = Vector3(0, 0.4, 5.8)
+landed_scale = 1.7
+landed_yaw = 90.0

@@ -38,7 +38,7 @@ Pulsa **H** (o F1) en cualquier momento para ver en pantalla las teclas del siti
 La **E** es la tecla de acción. Abajo en el centro hay una barra: eliges qué hacer con
 **1 / 2 / 3** o con la rueda del ratón.
 
-**En la nave** · barra: `1 Láser combate` · `2 Láser minero` · `3 Dormir`
+**En la nave** · barra: las herramientas montadas (en el caza, `1 Láser combate` · `2 Láser minero`) y `Dormir`
 
 | Tecla | Acción |
 |---|---|
@@ -63,7 +63,7 @@ La **E** es la tecla de acción. Abajo en el centro hay una barra: eliges qué h
 |---|---|
 | WASD | Moverse (Shift para correr) |
 | Espacio | Saltar |
-| E | Entrar en la nave, dormir, almacén, fábrica, consola; usar la herramienta o cosechar |
+| E | En la nave: elegir nave (caza o Mula) y despegar (E otra vez despega). Dormir, almacén, fábrica, consola; usar la herramienta o cosechar |
 | 1 / 2 / 3 / 4 o rueda | Elegir en la barra (3 otra vez cambia de semilla) |
 | F | En el huerto: cosechar todo lo listo o, si no hay nada listo, usar la herramienta en todas las parcelas |
 | Clic izquierdo | También usa la herramienta sobre la parcela |

@@ -1,5 +1,5 @@
 extends SceneTree
-## Genera las fichas de módulos (data/modules) y del caza (data/ships).
+## Genera las fichas de módulos (data/modules) y de las naves (data/ships).
 ## Uso: godot --headless --path . -s res://scripts/tools/gen_modules.gd
 ## Cifras: docs/superpowers/specs/2026-12-15-naves-y-modulos-design.md, apartado 5.4 (provisionales).
 
@@ -62,7 +62,37 @@ func _initialize() -> void:
 	caza.internal_sizes = [3, 3, 2] as Array[int]
 	caza.default_modules = {"core_planta": "planta_2c", "core_motores": "motores_2c",
 		"core_salto": "salto_2c", "int_0": "bodega_3", "tool_0": "laser_combate_1", "tool_1": "laser_minero_1"}
+	caza.collision_size = Vector3(4.6, 1.2, 4.2)
+	caza.nozzles = [Vector3(-0.725, -0.025, 2.46), Vector3(0.725, -0.025, 2.46)] as Array[Vector3]
+	caza.guns = [Vector3(-0.275, -0.14, -1.5), Vector3(0.275, -0.14, -1.5)] as Array[Vector3]
+	caza.engine_light_pos = Vector3(0, 0.1, 3.6)
 	ResourceSaver.save(caza, "res://data/ships/caza.tres")
+	# Mula: nave pequeña de carga y minería, el doble de larga que el caza.
+	var mula := ShipData.new()
+	mula.id = "mula"
+	mula.display_name = "Mula"
+	mula.description = "Nave pequeña de carga y minería: más bodega y un hueco grande para el láser minero, pero lenta y pesada."
+	mula.price = 7000
+	mula.hull = 150
+	mula.speed_mult = 0.8
+	mula.turn_mult = 0.75
+	mula.core_size = 2
+	mula.tool_sizes = [2, 1] as Array[int]
+	mula.internal_sizes = [3, 3, 3, 2] as Array[int]
+	mula.default_modules = {"core_planta": "planta_2c", "core_motores": "motores_2c",
+		"core_salto": "salto_2c", "int_0": "bodega_3", "int_1": "bodega_3",
+		"tool_0": "laser_minero_1", "tool_1": "laser_combate_1"}
+	mula.model_path = "res://assets/ships/nave_transporte.glb"
+	mula.model_scale = 1.0
+	mula.collision_size = Vector3(5.6, 2.0, 9.6)
+	mula.nozzles = [Vector3(-1.35, 0.45, 4.6), Vector3(1.35, 0.45, 4.6),
+		Vector3(-2.42, 0.31, 0.55), Vector3(2.42, 0.31, 0.55)] as Array[Vector3]
+	mula.guns = [Vector3(-0.45, -0.3, -4.8), Vector3(0.45, -0.3, -4.8)] as Array[Vector3]
+	mula.engine_light_pos = Vector3(0, 0.4, 5.8)
+	# En la base: 17 m de largo (lo que mide la pista), cruzada sobre ella.
+	mula.landed_scale = 1.7
+	mula.landed_yaw = 90.0
+	ResourceSaver.save(mula, "res://data/ships/mula.tres")
 	print("fichas generadas")
 	quit()
 

@@ -29,7 +29,7 @@ const ENTRIES := {
 		{"group": "MOVIMIENTO", "actions": ["saltar"], "text": "Saltar"},
 		{"group": "MOVIMIENTO", "mouse": "Botón derecho + arrastrar", "text": "Mover la cámara"},
 		{"group": "MOVIMIENTO", "actions": ["camara_izquierda", "camara_derecha"], "text": "Girar la cámara con el teclado"},
-		{"group": "HERRAMIENTAS", "actions": ["interactuar"], "text": "Acción: entrar en la nave, dormir, almacén, fábrica, consola; usar la herramienta o cosechar"},
+		{"group": "HERRAMIENTAS", "actions": ["interactuar"], "text": "Acción: en la nave, elegir nave y despegar; dormir, almacén, fábrica, consola; usar la herramienta o cosechar"},
 		{"group": "HERRAMIENTAS", "actions": ["herramienta_1", "herramienta_2", "herramienta_3", "herramienta_4"], "text": "Barra: azada / regadera / semillas (3 otra vez cambia de semilla) / abono"},
 		{"group": "HERRAMIENTAS", "mouse": "Rueda del ratón", "text": "Recorrer la barra"},
 		{"group": "HERRAMIENTAS", "mouse": "Clic izquierdo", "text": "También usa la herramienta en la parcela"},

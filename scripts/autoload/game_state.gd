@@ -75,6 +75,8 @@ var mining_power := 1.0
 var ship: Loadout
 ## Módulos desmontados que tienes guardados (se montan desde cualquier Taller).
 var stored_modules: Array[String] = []
+## Naves guardadas en la base (las que no usas): id de nave -> {"ship", "hold", "hull"}.
+var hangar: Dictionary = {}
 ## Puntos de escudo que quedan.
 var shield := 0.0
 ## Reparto de potencia actual. No se guarda: cada partida empieza en equilibrado.
@@ -147,6 +149,7 @@ func reset() -> void:
 	hold = Inventory.new(HOLD_START)
 	ship = Loadout.from_ship(content, START_SHIP)
 	stored_modules = []
+	hangar = {"mula": _new_hangar_entry("mula")}
 	shield = 0.0
 	power_mode = "equilibrado"
 	_since_damage = 999.0
@@ -612,6 +615,54 @@ func _take_any(invs: Array, id: String, n: int) -> void:
 				n -= take
 
 
+# ---------------------------------------------------------------- Hangar
+
+## Naves que tienes: la que usas primero y después las guardadas en la base.
+func owned_ship_ids() -> Array[String]:
+	var out: Array[String] = [ship.ship_id]
+	var rest: Array = hangar.keys()
+	rest.sort()
+	for id in rest:
+		if not str(id) in out:
+			out.append(str(id))
+	return out
+
+
+## Una nave nueva tal como sale de fábrica, lista para guardar en el hangar.
+func _new_hangar_entry(id: String) -> Dictionary:
+	var l := Loadout.from_ship(content, id)
+	return {"ship": l.to_dict(), "hold": {"items": {}}, "hull": l.max_hull()}
+
+
+## "" si se puede cambiar a esa nave; si no, el motivo.
+func why_not_switch(id: String) -> String:
+	if location != "base":
+		return "Solo puedes cambiar de nave en tu base"
+	if id == ship.ship_id:
+		return "Ya estás usando esa nave"
+	if not hangar.has(id):
+		return "No tienes esa nave"
+	return ""
+
+
+## Deja la nave en uso en el hangar (con su carga y su casco) y saca la otra.
+## Devuelve "" si se hizo; si no, el motivo.
+func switch_ship(id: String) -> String:
+	var why := why_not_switch(id)
+	if why != "":
+		return why
+	var entry: Dictionary = hangar[id]
+	hangar.erase(id)
+	hangar[ship.ship_id] = {"ship": ship.to_dict(), "hold": hold.to_dict(), "hull": hull}
+	ship = Loadout.from_dict(content, entry.get("ship", {"ship_id": id}))
+	hold.load_dict(entry.get("hold", {}))
+	max_hull = ship.max_hull()
+	hull = clampi(int(entry.get("hull", max_hull)), 1, max_hull)
+	shield = ship.shield_max()
+	apply_ship()
+	return ""
+
+
 # ---------------------------------------------------------------- Módulos
 
 ## Pone en la partida lo que sale de la nave equipada: bodega, casco, minería y escudo.
@@ -936,6 +987,7 @@ func to_dict() -> Dictionary:
 		"hull": hull,
 		"ship": ship.to_dict(),
 		"stored_modules": stored_modules.duplicate(),
+		"hangar": hangar.duplicate(true),
 		"flags": flags.duplicate(),
 		"location": location,
 		"ship_position": [ship_position.x, ship_position.y, ship_position.z],
@@ -987,6 +1039,15 @@ func load_dict(d: Dictionary) -> void:
 	for id in d.get("stored_modules", []):
 		if content.module(str(id)) != null:
 			stored_modules.append(str(id))
+	hangar = {}
+	var hg = d.get("hangar", null)
+	if hg is Dictionary:
+		for id in hg:
+			if content.ship(str(id)) != null and str(id) != ship.ship_id and hg[id] is Dictionary:
+				hangar[str(id)] = (hg[id] as Dictionary).duplicate(true)
+	elif ship.ship_id != "mula":
+		# Partidas de antes del hangar: la Mula espera en la base.
+		hangar["mula"] = _new_hangar_entry("mula")
 	apply_ship()
 	if d.has("clock"): clock.load_dict(d.clock)
 	if d.has("farm"): farm.load_dict(d.farm)

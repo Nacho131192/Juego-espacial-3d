@@ -2,6 +2,8 @@ extends Node3D
 ## Base de todo lo que se usa en la base con E o con una herramienta.
 
 @export var prompt := ""
+## Alcance de más para cosas grandes (la nave posada): se suma al del personaje.
+var reach_extra := 0.0
 
 
 func _enter_tree() -> void:

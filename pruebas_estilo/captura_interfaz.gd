@@ -2,7 +2,8 @@ extends SceneTree
 # Capturas de la interfaz en estilo C, para compararlas con las maquetas del lienzo.
 # Uso: godot --path . -s res://pruebas_estilo/captura_interfaz.gd -- <pantalla> <salida.png> [ancho alto]
 # Pantallas: pasar, fabrica, carta, base, espacio, vender, comprar, taller, mapa, sistema,
-#            ayuda, dormir, salto, menu, escudo (espacio con escudo), nave (panel de nave).
+#            ayuda, dormir, salto, menu, escudo (espacio con escudo), nave (panel de nave),
+#            hangar (ventana de naves), pista (la Mula posada), mula (la Mula en el espacio).
 func _initialize() -> void:
 	await process_frame
 	var args := OS.get_cmdline_user_args()
@@ -25,8 +26,10 @@ func _initialize() -> void:
 	for id in ["yunque", "cuna_verde", "escarcha"]:
 		gs.visited.append(id)
 	var s: Node
+	if what in ["pista", "mula"]:
+		gs.switch_ship("mula")
 	match what:
-		"pasar", "fabrica", "carta", "base", "dormir":
+		"pasar", "fabrica", "carta", "base", "dormir", "hangar", "pista":
 			gs.backpack.add("semilla_brote", 6)
 			for i in 4:
 				gs.farm.till(i)
@@ -43,10 +46,12 @@ func _initialize() -> void:
 				gs.start_factory("pan", 2, "normal")
 				gs.factory.advance(60.0)
 				s.open_factory()
+			elif what == "hangar":
+				s.open_hangar()
 			elif what == "dormir":
 				root.get_node("SceneManager").flash_message("Buenas noches, Nacho…\n\nDía 8", 60.0,
 					["Partida guardada", "La fábrica terminó: Pan estelar (excelente) ×2"], "luna")
-		"espacio", "mapa", "sistema", "ayuda", "salto", "escudo", "nave":
+		"espacio", "mapa", "sistema", "ayuda", "salto", "escudo", "nave", "mula":
 			gs.system_id = "velo_violeta"
 			if what in ["escudo", "nave"]:
 				gs.ship.mount("int_1", "escudo_1c")

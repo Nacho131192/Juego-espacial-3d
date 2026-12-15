@@ -40,6 +40,8 @@ const TOOL_MODES := {"laser_combate": "combat", "laser_minero": "mining"}
 ## Modelo de alto detalle (BaseModels.ship): escala y desplazamiento para encajar en la caja de choque.
 const SHIP_SCALE := 0.5
 const SHIP_OFFSET := Vector3(0, 0, 0.55)
+## En la base las naves se ven a escala del personaje: el caza posado mide 1,35 / 0,5 veces más.
+const LANDED_FACTOR := 1.35 / 0.5
 ## Salida de las dos toberas en coordenadas de "Model" (ya escaladas).
 const NOZZLES := [Vector3(-0.725, -0.025, 2.46), Vector3(0.725, -0.025, 2.46)]
 
@@ -90,19 +92,31 @@ func _ready() -> void:
 	snap_camera()
 
 
-## Sustituye las piezas antiguas de la escena por la nave de alto detalle y le pone llamas.
+## Sustituye las piezas antiguas de la escena por el modelo de la nave en uso
+## (el caza dibujado por código o el .glb de su ficha) y le pone llamas.
 func _build_model() -> void:
 	for c in model.get_children():
 		if c is MeshInstance3D:
 			(c as MeshInstance3D).visible = false
-	var ship := BaseModels.ship(false)
-	ship.scale = Vector3.ONE * SHIP_SCALE
-	ship.position = SHIP_OFFSET
-	model.add_child(ship)
+	var data: ShipData = GameState.ship.ship() if GameState.ship else null
+	var ship_model := ship_model_for(data, false)
+	model.add_child(ship_model)
+	var nozzles: Array = NOZZLES
+	if data != null:
+		var box := BoxShape3D.new()
+		box.size = data.collision_size
+		collision.shape = box
+		if data.model_path != "":
+			collision.position = Vector3.ZERO
+			# La cámara se aleja con el tamaño de la nave.
+			camera_offset *= maxf(1.0, data.collision_size.z / 4.2 * 0.75)
+		if not data.nozzles.is_empty():
+			nozzles = data.nozzles
 	# Los disparos salen de los cañones del morro y la luz del motor, de las toberas.
-	gun_left.position = Vector3(-0.275, -0.14, -1.5)
-	gun_right.position = Vector3(0.275, -0.14, -1.5)
-	engine_light.position = Vector3(0, 0.1, 3.6)
+	var guns: Array = data.guns if data != null and data.guns.size() >= 2 else [Vector3(-0.275, -0.14, -1.5), Vector3(0.275, -0.14, -1.5)]
+	gun_left.position = guns[0]
+	gun_right.position = guns[1]
+	engine_light.position = data.engine_light_pos if data != null else Vector3(0, 0.1, 3.6)
 	engine_light.light_color = Color(1.0, 0.72, 0.42)
 	_flame_mat = StandardMaterial3D.new()
 	_flame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -112,7 +126,7 @@ func _build_model() -> void:
 	_flame_mat.albedo_color = Color(1.0, 0.62, 0.3, 0.55)
 	_flame_mat.vertex_color_use_as_albedo = true
 	# Cono de llama: dos capas (núcleo claro y halo anaranjado), con la base en la tobera.
-	for nozzle: Vector3 in NOZZLES:
+	for nozzle: Vector3 in nozzles:
 		var flame := MeshInstance3D.new()
 		flame.mesh = _flame_mesh()
 		flame.material_override = _flame_mat
@@ -120,6 +134,28 @@ func _build_model() -> void:
 		flame.position = nozzle
 		model.add_child(flame)
 		_flames.append(flame)
+
+
+## Modelo de una nave: el caza dibujado por código (data sin modelo) o el .glb de la ficha.
+## landed = true para la nave posada en la base (más grande, al lado del personaje).
+static func ship_model_for(data: ShipData, landed: bool) -> Node3D:
+	if data == null or data.model_path == "":
+		var caza := BaseModels.ship(landed)
+		if not landed:
+			caza.scale = Vector3.ONE * SHIP_SCALE
+			caza.position = SHIP_OFFSET
+		return caza
+	var scene := load(data.model_path) as PackedScene
+	var m: Node3D = scene.instantiate() if scene else Node3D.new()
+	m.scale = Vector3.ONE * landed_scale_for(data) if landed else Vector3.ONE * data.model_scale
+	if landed:
+		m.rotation_degrees.y = data.landed_yaw
+	return m
+
+
+## Escala de la nave posada en la base.
+static func landed_scale_for(data: ShipData) -> float:
+	return data.landed_scale if data.landed_scale > 0.0 else data.model_scale * LANDED_FACTOR
 
 
 static func _flame_mesh() -> Mesh:

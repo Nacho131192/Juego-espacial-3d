@@ -5,6 +5,7 @@ const PlotScene := preload("res://scenes/base/plot.tscn")
 const TransferUI := preload("res://scenes/ui/transfer_ui.tscn")
 const FactoryUI := preload("res://scenes/ui/factory_ui.tscn")
 const DialogUI := preload("res://scenes/ui/dialog_ui.tscn")
+const HangarPanel := preload("res://scripts/ui/hangar_panel.gd")
 
 const INTRO_EYEBROW := "Una carta para ti"
 const INTRO_TITLE := "Del tío Orvan"
@@ -27,6 +28,7 @@ const PLOT_SPACING := 2.6
 const PLOTS_PER_ROW := 6
 
 var ui_open := false
+var _hangar: Control
 var bar: ActionBar
 var _warning_time := 0.0
 ## Distancia máxima a una parcela para usar la acción en bloque (tecla F).
@@ -256,6 +258,22 @@ func take_off() -> void:
 	GameState.arrival = "base"
 	GameState.location = "space"
 	SceneManager.go_to(SceneManager.SPACE)
+
+
+## Ventana de naves (E junto a la nave posada): elegir con cuál salir y despegar.
+func open_hangar() -> Control:
+	if _hangar != null and is_instance_valid(_hangar):
+		return _hangar
+	_hangar = HangarPanel.new()
+	_open_modal(_hangar)
+	_hangar.take_off_requested.connect(func() -> void:
+		_hangar.close()
+		take_off())
+	return _hangar
+
+
+func hangar_panel() -> Control:
+	return _hangar if _hangar != null and is_instance_valid(_hangar) else null
 
 
 func open_storage() -> void:

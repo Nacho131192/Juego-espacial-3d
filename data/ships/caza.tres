@@ -19,3 +19,5 @@ default_modules = {
 "tool_0": "laser_combate_1",
 "tool_1": "laser_minero_1"
 }
+nozzles = Array[Vector3]([Vector3(-0.725, -0.025, 2.46), Vector3(0.725, -0.025, 2.46)])
+guns = Array[Vector3]([Vector3(-0.275, -0.14, -1.5), Vector3(0.275, -0.14, -1.5)])

@@ -130,7 +130,8 @@ func _find_target() -> void:
 		var to := n.global_position - global_position
 		to.y = 0.0
 		var dist := to.length()
-		if dist > REACH:
+		var extra: float = n.get("reach_extra") if "reach_extra" in n else 0.0
+		if dist > REACH + extra:
 			continue
 		var score := dist - (facing.dot(to.normalized()) if dist > 0.01 else 1.0)
 		if score < best_score:
