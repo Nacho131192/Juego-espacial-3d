@@ -21,7 +21,7 @@
 - Como mucho **3 encargos activos**.
 - Si un encargo falla: se pierde el pago y se retira la carga del encargo; en los pedidos, lo tuyo sigue siendo tuyo.
 - Requisitos de nave: transporte → capacidad libre en la bodega; pasajeros → módulo de pasaje (plazas libres); pedidos y explorar → ninguno.
-- Módulo de pasaje: 4 plazas, resta 6 huecos de bodega, 900 créditos (provisional), se monta y desmonta en el Taller, no se desmonta con pasajeros a bordo.
+- Módulo de pasaje: módulo interno de tamaño 2 (`pasaje_2`), 4 plazas, no resta bodega, 900 créditos (provisional), se monta y desmonta en el Taller, no se desmonta con pasajeros a bordo.
 - Cada tarea acaba con un commit en la rama de trabajo con el pie de autoría de la sesión.
 - Toda pantalla nueva usa `UiStyle` (placas, botones, rótulos, iconos `caja`, `pasajeros`, `pedido`, `explorar`, `mineral`, `diamante`) y su maqueta.
 
@@ -30,7 +30,7 @@
 1. **Aceptar desde el tablón de la base con la bodega llena:** se rechaza con el motivo y no entra nada en la bodega (prueba en la tarea 4).
 2. **Dormir con un encargo de carga vencido:** la carga desaparece de la bodega aunque el jugador esté en la base (prueba en la tarea 4).
 3. **Guardar y cargar con carga de encargo en la bodega:** tras cargar sigue teniendo su nombre, ocupa sitio y no se puede vender (prueba en la tarea 4).
-4. **Montar el módulo con la bodega casi llena o desmontarlo con pasajeros a bordo:** se rechaza con motivo y la capacidad no cambia (prueba en la tarea 2).
+4. **Desmontar el módulo de pasaje con pasajeros a bordo:** se rechaza con motivo y no cambia nada (prueba en la tarea 2).
 5. **Pasar la carga de un encargo a la mochila con TAB:** no se puede; la fila sale sin botón y con una nota (prueba en la tarea 9).
 
 ---
@@ -68,26 +68,26 @@
 - [ ] **Step 4: Run** las pruebas → `ALL PASSED`.
 - [ ] **Step 5: Commit** «Encargos: ficha de ajustes y objetos de encargo que no se venden».
 
-### Task 2: Módulo de pasaje
+### Task 2: Plazas de pasaje
+
+> Reescrita tras «Naves, parte 1: módulos»: el módulo de pasaje ya existe (`data/modules/pasaje_2.tres`, módulo interno de tamaño 2, 4 plazas, 900 cr) y se compra, monta y desmonta con la pantalla de equipamiento del Taller. Esta tarea solo añade las plazas ocupadas por encargos.
 
 **Files:**
-- Create: `data/upgrades/modulo_pasaje.tres`
-- Modify: `scripts/autoload/game_state.gd`, `scripts/station/station.gd` (pestaña Taller)
+- Modify: `scripts/autoload/game_state.gd`
 - Test: `tests/unit/test_contracts.gd`
 
 **Interfaces:**
-- Produces en `GameState`: `const MODULE_SPACE := 6`, `const MODULE_SEATS := 4`, `var hold_base := HOLD_START`, `var module_installed := false`, `func passenger_seats() -> int`, `func seats_taken() -> int` (suma `qty` de los encargos activos de tipo `"pasajeros"`; hasta la tarea 4 devuelve 0), `func seats_free() -> int`, `func set_passenger_module(installed: bool) -> String` (`""` si se hizo, si no el motivo), `func _refresh_hold_capacity() -> void`.
-- La mejora: `id "modulo_pasaje"`, `display_name "Módulo de pasaje"`, `stat "passenger_seats"`, `value 4`, `price 900`, `sold_at_kinds ["comercial"]`, descripción «4 plazas para pasajeros. Ocupa 6 huecos de la bodega.».
+- Consumes: `GameState.buy_module(key: String, module_id: String) -> String`, `GameState.why_not_unmount(key: String) -> String`, `GameState.unmount_module(key)`, `Loadout.passenger_seats() -> int` (en `GameState.ship`).
+- Produces en `GameState`: `func passenger_seats() -> int` (= `ship.passenger_seats()`), `func seats_taken() -> int` (ya existe y devuelve 0; desde la tarea 4 suma `qty` de los encargos activos de tipo `"pasajeros"`), `func seats_free() -> int`.
 
 - [ ] **Step 1: Write the failing tests:**
-  - `test_module_takes_hold_space`: partida nueva (como `_gs()` de `test_game_state.gd`), créditos 2000, `station_id = "ojo_de_ambar"`; `buy_upgrade("modulo_pasaje")` es `true`; `hold.capacity == 14`; `passenger_seats() == 4`.
-  - `test_module_with_big_hold`: con `bodega_ampliada` y el módulo, `hold.capacity == 34`.
-  - `test_module_refuses_full_hold`: módulo desmontado con `set_passenger_module(false)`, bodega con 16 unidades; `set_passenger_module(true)` devuelve un texto no vacío y `hold.capacity == 20`.
-  - `test_module_save_load`: con el módulo desmontado, `load_dict(to_dict())` deja `module_installed == false` y `hold.capacity == 20`; montado, 14.
+  - `test_passenger_module_gives_seats`: partida nueva, créditos 2000, `station_id = "ojo_de_ambar"`; `buy_module("int_2", "pasaje_2") == ""`; `passenger_seats() == 4`; `seats_free() == 4`; `hold.capacity == 20` (no resta bodega).
+  - `test_no_seats_without_module`: partida nueva; `passenger_seats() == 0`.
+  - `test_cannot_unmount_with_passengers`: con el módulo montado y `seats_taken()` forzado a 2 (un encargo de pasajeros activo, tarea 4), `why_not_unmount("int_2")` menciona los pasajeros y `unmount_module("int_2")` no cambia nada.
 - [ ] **Step 2: Run** → FAIL.
-- [ ] **Step 3: Implement.** `_apply_upgrade`: `"hold_capacity"` pone `hold_base = int(u.value)`; `"passenger_seats"` pone `module_installed = true`; ambos llaman a `_refresh_hold_capacity()`, que fija `hold.capacity = hold_base - (MODULE_SPACE if module_installed else 0)`. `buy_upgrade("modulo_pasaje")` falla si `hold.total() > hold.capacity - MODULE_SPACE`. `set_passenger_module`: sin la mejora comprada → «No tienes el módulo de pasaje.»; al montar con la bodega demasiado llena → «Deja 6 huecos libres en la bodega para montar el módulo.»; al desmontar con `seats_taken() > 0` → «No puedes desmontarlo con pasajeros a bordo.». Guardado: clave `"module_installed"` (por defecto `false`); en `load_dict`, tras aplicar mejoras y cargar la bodega, poner el valor guardado y llamar a `_refresh_hold_capacity()`; `reset()` vuelve a `hold_base = HOLD_START` y `module_installed = false`. En el Taller, la fila del módulo comprado muestra «Desmontar» o «Montar» (sin coste) y el motivo en `info` si falla.
+- [ ] **Step 3: Implement** `passenger_seats()` y `seats_free()` (`maxi(passenger_seats() - seats_taken(), 0)`). El guardado ya conserva el módulo dentro de `ship`.
 - [ ] **Step 4: Run** → `ALL PASSED`.
-- [ ] **Step 5: Commit** «Módulo de pasaje: 4 plazas a cambio de 6 huecos de bodega».
+- [ ] **Step 5: Commit** «Encargos: plazas de pasaje».
 
 ### Task 3: Rutas y generador de ofertas
 
@@ -146,7 +146,7 @@
   - `test_accept_carga_loads_hold`: aceptar una carga de `qty` 8 pone 8 unidades de `c.cargo` en la bodega; `content.label(c.cargo)` contiene el nombre de la estación de destino; `market.can_sell(c.cargo) == false`; la oferta ya no está en `offers_at`.
   - `test_accept_refused_when_hold_full` *(Review Focus 1)*: bodega con 18 de 20; `block_reason` contiene «bodega»; `accept_contract` es `false`; la bodega no cambia.
   - `test_limit_of_three`: con 3 aceptados, `block_reason` del cuarto es «Ya tienes 3 encargos. Termina o abandona uno.».
-  - `test_passengers_need_module`: sin módulo, `block_reason` menciona «Módulo de pasaje»; con módulo y 4 plazas, aceptar uno de 3 deja `seats_free() == 1`; `set_passenger_module(false)` devuelve el motivo de los pasajeros.
+  - `test_passengers_need_module`: sin módulo, `block_reason` menciona «Módulo de pasaje»; con módulo y 4 plazas, aceptar uno de 3 deja `seats_free() == 1`; `why_not_unmount("int_2")` devuelve el motivo de los pasajeros.
   - `test_deliver_carga`: `station_id = c.dest`, `deliver_contract` paga `c.reward`, quita la carga de la bodega, `unregister_item(c.cargo)` hecho y el encargo sale de `active`; en otra estación devuelve 0.
   - `test_passenger_early_bonus`: entregar 2 días antes del plazo paga `roundi(c.reward * 1.2)`; 5 días antes, `× 1.3`.
   - `test_order_partial_delivery`: temporada de 20 con 12 en la bodega: `deliver_contract` devuelve 0, `delivered == 12`, la bodega pierde los 12, `missing_text` dice «Te faltan 8 …»; con 8 más cobra `c.reward`. Suministro: un pan estelar de calidad buena paga ese tramo `× 1.25` (se entregan primero los de calidad normal).

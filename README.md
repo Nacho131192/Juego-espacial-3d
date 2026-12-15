@@ -25,6 +25,14 @@ y al precio, algunos cultivos frescos pierden valor con los días y a veces recu
 semillas al cosechar. La fábrica trabaja en modo normal, rápido o cuidadoso.
 Las cifras de la economía están en [docs/equilibrado.md](docs/equilibrado.md).
 
+**Naves, parte 1: módulos:** tu nave tiene huecos (herramientas, básicos e internos) con
+módulos que compras, montas, desmontas, guardas y vendes en el Taller de las estaciones:
+planta de energía, motores, motor de salto, escudo, bodega, blindaje, pasaje y láseres.
+Todo gasta energía de la planta. El escudo para el daño y se recarga solo, y la tecla V
+reparte la potencia entre motores y escudo. El panel de nave (I) muestra tu equipo en
+vuelo. En la base esperan dos naves: el caza y la **Mula**, de carga y minería; al
+despegar eliges con cuál sales, y cada una guarda su carga y su equipo.
+
 ## Cómo jugar
 
 1. Descarga [Godot 4.8](https://godotengine.org/download) (versión normal, no .NET).
@@ -78,7 +86,7 @@ La **E** es la tecla de acción. Abajo en el centro hay una barra: eliges qué h
 | Etapa | Contenido | Estado |
 |---|---|---|
 | 1 | El bucle central: base, huerto, fábrica, minería, estación, días y guardado | ✅ Hecha |
-| 2 | La galaxia: mapa galáctico, hipersalto, varias estaciones y economía | Pendiente |
+| 2 | La galaxia: mapa galáctico, hipersalto, varias estaciones y economía | En marcha: galaxia, economía y naves (parte 1, módulos) hechas |
 | 3 | Planetas y descubrimiento: aterrizar a pie, especies, enciclopedia | Pendiente |
 | 4 | El hogar crece: construcción, personal, calendario y eventos | Pendiente |
 | 5 | Civilizaciones: primer contacto, diplomacia y reputación | Pendiente |

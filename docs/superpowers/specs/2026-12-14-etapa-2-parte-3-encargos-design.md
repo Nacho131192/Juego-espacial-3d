@@ -201,12 +201,12 @@ Con esta parte termina la Etapa 2.
 - Paga más cuanto más lejos esté el sistema.
 
 ### 7.4 Módulo de pasaje **(autor)**
-- Mejora de nave que se compra en el **Taller** de las estaciones comerciales y de Encrucijada. **(Claude)**
-- Da **4 plazas** de pasajero y resta **6 huecos de bodega** mientras está instalado (con la bodega de serie, 20 pasa a 14; con la ampliada, 40 pasa a 34). Esos huecos no cuentan como carga para el alcance de salto. **(Claude)**
-- Se puede **desmontar** en el Taller para recuperar la bodega (sin devolver el dinero), y volver a montar gratis. No se puede desmontar con pasajeros a bordo. **(Claude)**
-- Provisional: 900 créditos.
+> Cambiado por el diseño de naves y módulos (`2026-12-15-naves-y-modulos-design.md`, apartado 9).
+- Es un **módulo interno de tamaño 2** (`pasaje_2`): ocupa un hueco interno de la nave, como una bodega o un escudo. **Ya no resta huecos de bodega.** **(Claude)**
+- Da **4 plazas** de pasajero y gasta 1 de energía. Provisional: 900 créditos. Se compra y monta en el **Taller** (pantalla de equipamiento) de cualquier estación. **(Claude)**
+- Se puede **desmontar** (va a tus módulos guardados) y volver a montar gratis, en el Taller o en tu base. **No se puede desmontar con pasajeros a bordo.** **(Claude)**
 - Los pasajeros no ocupan bodega ni pesan para el alcance. **(Claude)**
-- Cuando haya varias naves, la **nave de pasaje** tendrá plazas de serie. Los encargos piden «plazas libres», así que encajará sin cambios. **(autor)**
+- El requisito de los encargos es «plazas libres»: lo cumple cualquier nave con módulo de pasaje. **(autor)**
 
 ## 8. Reparto en dos entregas
 

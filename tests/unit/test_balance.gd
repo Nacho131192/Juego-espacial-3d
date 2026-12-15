@@ -48,3 +48,51 @@ func test_factory_adds_value():
 		for k in r.inputs:
 			cost += db.item(k).base_price * int(r.inputs[k])
 		assert_true(db.item(r.output_id).base_price * r.output_qty > cost, r.id)
+
+
+func test_every_module_fits_somewhere_on_the_caza():
+	var db: ContentDB = _setup()[0]
+	var caza := Loadout.from_ship(db, "caza")
+	for id: String in db.modules:
+		var m: ModuleData = db.modules[id]
+		# Los básicos solo caben si son del tamaño exacto del caza (2).
+		if m.size > 2 or (m.slot_type == "core" and m.size != 2):
+			continue
+		var ok := false
+		for key in caza.slot_keys():
+			var why := caza.why_not_fit(key, id)
+			if not (why.begins_with("No cabe") or why.begins_with("Este hueco es para")):
+				ok = true
+		assert_true(ok, "%s no cabe en ningún hueco del caza" % id)
+
+
+func test_caza_can_carry_passengers_and_cargo():
+	var db: ContentDB = _setup()[0]
+	var caza := Loadout.from_ship(db, "caza")
+	assert_eq(caza.why_not_fit("int_2", "pasaje_2"), "")
+	assert_eq(caza.mount("int_2", "pasaje_2"), "")
+	assert_true(caza.energy_used() <= caza.energy_total())
+	assert_eq(caza.passenger_seats(), 4)
+	assert_eq(caza.hold_capacity(), 20)
+
+
+func test_prices_rise_with_rating():
+	var db: ContentDB = _setup()[0]
+	for id: String in db.modules:
+		var m: ModuleData = db.modules[id]
+		if m.rating != "C":
+			continue
+		var base := id.substr(0, id.length() - 1)
+		var b := db.module(base + "b")
+		var a := db.module(base + "a")
+		assert_true(b != null and a != null, base)
+		assert_true(m.price < b.price and b.price < a.price, "%s: %d, %d, %d" % [base, m.price, b.price, a.price])
+
+
+func test_mula_out_carries_the_caza_but_is_slower():
+	var db: ContentDB = _setup()[0]
+	var caza := Loadout.from_ship(db, "caza")
+	var mula := Loadout.from_ship(db, "mula")
+	assert_true(mula.hold_capacity() >= caza.hold_capacity() * 2)
+	assert_true(mula.speed_mult() < caza.speed_mult())
+	assert_true(mula.max_hull() > caza.max_hull())

@@ -31,6 +31,37 @@ Cuánto da cada actividad en **un día de juego bien jugado**. La calcula `scrip
 | Comercio: Sal volcánica → Cuna Verde | 575 |
 | Comercio: Seda de nebulosa → Yunque | 914 |
 
+## Módulos
+
+Precios de [`data/modules`](../data/modules) frente a lo que da **un día normal de juego** (967 créditos: la media de las dos actividades centrales de la tabla de arriba). «Días» es cuánto tarda en pagarse.
+
+| Módulo | Tamaños | Calidad C · B · A | Gasta | Da | Días (tamaño 2) |
+|---|---|---|---|---|---|
+| Planta de energía | 1 · 2 · 3 | ×1 · ×1,8 · ×3 | — | 8–24 de energía | 0,8 · 1,5 · 2,5 |
+| Motores | 1 · 2 · 3 | ×1 · ×1,8 · ×3 | 2 por tamaño | velocidad ×1,00 · ×1,08 · ×1,15 | 0,8 · 1,5 · 2,5 |
+| Motor de salto | 1 · 2 · 3 | ×1 · ×1,8 · ×2,4 | 2 por tamaño | 8–16 al de alcance base | 1,1 · 1,9 · 2,6 |
+| Escudo | 1 · 2 · 3 | ×1 · ×1,5 · ×2 | tamaño × 1 · 1,5 · 2 | 30 / 60 / 100 × 1 · 1,2 · 1,4 | 1,6 · 2,3 · 3,1 |
+| Bodega | 1 · 2 · 3 | sin calidad | — | 5 / 10 / 20 huecos | 0,7 |
+| Blindaje | 1 · 2 · 3 | sin calidad | — | +50 / +100 / +150 de casco | 3,7 |
+| Módulo de pasaje | 2 | sin calidad | 1 | 4 plazas | 0,9 |
+| Láser de combate · minero · minero Mk2 | 1 | — | 1 · 1 · 1,5 | minería 1 · 1 · 2 | 0,5 · 0,4 · 1,2 |
+
+Reglas que vigila `tests/unit/test_balance.gd`:
+
+- Todo módulo de tamaño 1 o 2 (y los básicos de tamaño 2) cabe en algún hueco del caza.
+- El caza de serie puede llevar el módulo de pasaje sin quedarse sin energía y sin perder bodega.
+- En cada tipo y tamaño, el precio sube con la calidad: C < B < A.
+- La Mula lleva al menos el doble de bodega que el caza, tiene más casco y es más lenta.
+
+Suposiciones: la calidad A y los módulos de tamaño 3 con calidad solo se venden en estaciones industriales; el resto, en todas. Vender un módulo guardado devuelve el 80 %.
+
+### Naves
+
+| Nave | Básicos | Herramientas | Internos | Casco | Velocidad / giro | Bodega de serie | Precio |
+|---|---|---|---|---|---|---|---|
+| Caza | 2 | 1, 1 | 3, 3, 2 | 100 | 1,0 / 1,0 | 20 | 4.000 (la heredas) |
+| Mula | 2 | 2, 1 | 3, 3, 3, 2 | 150 | 0,8 / 0,75 | 40 | 7.000 (de momento la tienes desde el principio) |
+
 ## Suposiciones
 
 - **Granja:** las 18 parcelas con el mismo cultivo, regadas todos los días (3 unidades por cosecha), vendido a precio base y descontando la semilla. Los cultivos que rebrotan no vuelven a pagar semilla.
