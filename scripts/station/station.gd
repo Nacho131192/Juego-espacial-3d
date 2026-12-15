@@ -22,7 +22,7 @@ var eyebrow: Label
 var header_chips: HBoxContainer
 var sell_list: VBoxContainer
 var buy_list: VBoxContainer
-var upgrade_list: VBoxContainer
+var outfitting: Outfitting
 var undock_button: Button
 ## Mensaje de lo último que ha pasado (abajo a la izquierda).
 var info: Label
@@ -288,8 +288,10 @@ func _build_buy() -> Control:
 
 
 func _build_workshop() -> Control:
-	var parts := _page("Mejoras de nave")
-	upgrade_list = parts[1]
+	var parts := _page("Equipamiento")
+	outfitting = Outfitting.new()
+	outfitting.changed.connect(_on_outfitting_changed)
+	(parts[1] as VBoxContainer).add_child(outfitting)
 	var right: VBoxContainer = parts[2]
 	var r := _side_plate(right, "Reparar casco")
 	var row := HBoxContainer.new()
@@ -400,7 +402,7 @@ func _refresh() -> void:
 	_fill_buy()
 	_fill_rumors()
 	_fill_hold_slots()
-	_fill_upgrades()
+	outfitting.refresh()
 	_fill_repair()
 	_fill_ship()
 
@@ -594,16 +596,6 @@ func _fill_hold_slots() -> void:
 	hold_slots_label.text = "%d ocupados · %d libres" % [used, maxi(cap - used, 0)]
 
 
-## Módulos a la venta (la pantalla de equipamiento llega en la tarea 7 del plan de naves).
-func _fill_upgrades() -> void:
-	_clear(upgrade_list)
-	for id: String in GameState.modules_for_sale():
-		var m := GameState.content.module(id)
-		var row := _row(m.display_name, m.description)
-		Modal.row_box(row).add_child(_price("%s cr" % UiStyle.thousands(m.price)))
-		upgrade_list.add_child(row)
-
-
 func _fill_repair() -> void:
 	repair_bar.fraction = float(GameState.hull) / maxf(GameState.max_hull, 1)
 	repair_value.text = "%d / %d" % [GameState.hull, GameState.max_hull]
@@ -623,11 +615,21 @@ func _fill_repair() -> void:
 
 func _fill_ship() -> void:
 	_clear(ship_table)
+	var ship := GameState.ship
+	var tools: Array[String] = []
+	for key in ship.slot_keys():
+		if ship.slot_type(key) == "tool" and ship.module_at(key):
+			tools.append(ship.module_at(key).display_name)
 	var rows := [
+		["Nave", ship.ship().display_name if ship.ship() else ship.ship_id],
 		["Bodega", "%d huecos" % GameState.hold.capacity],
 		["Casco máximo", str(GameState.max_hull)],
+		["Escudo", "—" if ship.shield_max() <= 0.0 else Loadout._num(ship.shield_max())],
+		["Energía", "%s / %s" % [Loadout._num(ship.energy_used()), Loadout._num(ship.energy_total())]],
 		["Alcance de salto", "%s al" % str(snappedf(GameState.current_range(), 0.1)).trim_suffix(".0")],
-		["Armas", "Láser de combate"],
+		["Velocidad", "× %s" % ("%.2f" % ship.speed_mult()).replace(".", ",")],
+		["Plazas de pasaje", "—" if ship.passenger_seats() == 0 else str(ship.passenger_seats())],
+		["Herramientas", ", ".join(tools) if not tools.is_empty() else "ninguna"],
 	]
 	for pair in rows:
 		var k := UiStyle.label(pair[0], 15, UiStyle.TEXT_2)
@@ -635,7 +637,15 @@ func _fill_ship() -> void:
 		ship_table.add_child(k)
 		var v := UiStyle.label(pair[1], 15)
 		v.add_theme_font_override("font", UiStyle.font(700))
+		v.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.custom_minimum_size.x = 120
 		ship_table.add_child(v)
+
+
+func _on_outfitting_changed() -> void:
+	if outfitting.last_message != "":
+		info.text = outfitting.last_message
+	_refresh()
 
 
 # --- Acciones ----------------------------------------------------------------
