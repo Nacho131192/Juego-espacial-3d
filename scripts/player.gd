@@ -208,6 +208,10 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Casillas de la barra: un tipo de herramienta montada por casilla, y «dormir» al final.
 func bar_entries() -> Array[String]:
 	var out: Array[String] = GameState.ship.tool_kinds()
+	# El láser de combate va siempre en la tecla 1, lleve la nave lo que lleve.
+	if "laser_combate" in out:
+		out.erase("laser_combate")
+		out.push_front("laser_combate")
 	out.append("dormir")
 	return out
 

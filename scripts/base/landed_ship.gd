@@ -70,6 +70,24 @@ func refresh_model() -> void:
 		shape.rotation_degrees.y = data.landed_yaw
 		# Se alcanza desde los costados: medio ancho de la caja y un poco de holgura.
 		reach_extra = maxf(0.0, minf(box.size.x, box.size.z) * 0.5 + 1.0 - CHARACTER_REACH)
+		_push_out_character(shape, box)
+
+
+## Si el personaje ha quedado dentro de la caja de la nave (al cambiar a una más
+## grande), lo saca por el lado más cercano, a un paso del casco.
+func _push_out_character(shape: CollisionShape3D, box: BoxShape3D) -> void:
+	var ch := get_tree().get_first_node_in_group("character") as Node3D
+	if ch == null:
+		return
+	var local := shape.global_transform.affine_inverse() * ch.global_position
+	var half := box.size * 0.5 + Vector3(0.6, 0, 0.6)
+	if absf(local.x) >= half.x or absf(local.z) >= half.z:
+		return
+	if half.x - absf(local.x) < half.z - absf(local.z):
+		local.x = signf(local.x if local.x != 0.0 else 1.0) * half.x
+	else:
+		local.z = signf(local.z if local.z != 0.0 else 1.0) * half.z
+	ch.global_position = shape.global_transform * local
 
 
 ## Nombre del modelo en la pista (para las pruebas).

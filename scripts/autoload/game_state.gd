@@ -149,7 +149,7 @@ func reset() -> void:
 	hold = Inventory.new(HOLD_START)
 	ship = Loadout.from_ship(content, START_SHIP)
 	stored_modules = []
-	hangar = {"mula": _new_hangar_entry("mula")}
+	hangar = {"mula": _new_hangar_entry("mula", START_HOLD)}
 	shield = 0.0
 	power_mode = "equilibrado"
 	_since_damage = 999.0
@@ -629,9 +629,11 @@ func owned_ship_ids() -> Array[String]:
 
 
 ## Una nave nueva tal como sale de fábrica, lista para guardar en el hangar.
-func _new_hangar_entry(id: String) -> Dictionary:
+## cargo: lo que lleva en la bodega (las células de energía, para poder saltar).
+func _new_hangar_entry(id: String, cargo := {}) -> Dictionary:
 	var l := Loadout.from_ship(content, id)
-	return {"ship": l.to_dict(), "hold": {"items": {}}, "hull": l.max_hull()}
+	return {"ship": l.to_dict(), "hold": {"capacity": l.hold_capacity(), "items": cargo.duplicate()},
+		"hull": l.max_hull()}
 
 
 ## "" si se puede cambiar a esa nave; si no, el motivo.
@@ -677,13 +679,16 @@ func apply_ship() -> void:
 	ship_changed.emit()
 
 
-## Cambia la nave y aplica el resultado. Lo que sube el casco máximo o el escudo
-## máximo llega cargado (un blindaje o un escudo nuevos vienen enteros).
-func _change_ship(change: Callable) -> void:
+## Cambia la nave y aplica el resultado. Con top_up (al comprar), lo que sube el
+## casco máximo o el escudo máximo llega cargado: un blindaje o un escudo nuevos
+## vienen enteros. Montar uno guardado no repara nada.
+func _change_ship(change: Callable, top_up := false) -> void:
 	var old_hull := ship.max_hull()
 	var old_shield := ship.shield_max()
 	change.call()
 	apply_ship()
+	if not top_up:
+		return
 	if ship.max_hull() > old_hull:
 		set_hull(hull + ship.max_hull() - old_hull)
 	if ship.shield_max() > old_shield:
@@ -813,7 +818,7 @@ func buy_module(key: String, module_id: String) -> String:
 	_change_ship(func() -> void:
 		var old := ship.mount(key, module_id)
 		if old != "":
-			stored_modules.append(old))
+			stored_modules.append(old), true)
 	return ""
 
 
@@ -1047,7 +1052,7 @@ func load_dict(d: Dictionary) -> void:
 				hangar[str(id)] = (hg[id] as Dictionary).duplicate(true)
 	elif ship.ship_id != "mula":
 		# Partidas de antes del hangar: la Mula espera en la base.
-		hangar["mula"] = _new_hangar_entry("mula")
+		hangar["mula"] = _new_hangar_entry("mula", START_HOLD)
 	apply_ship()
 	if d.has("clock"): clock.load_dict(d.clock)
 	if d.has("farm"): farm.load_dict(d.farm)

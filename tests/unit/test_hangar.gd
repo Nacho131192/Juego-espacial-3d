@@ -31,7 +31,8 @@ func test_switch_keeps_each_ship_cargo() -> void:
 	GameState.hold.add("hierro", 5)
 	assert_eq(GameState.switch_ship("mula"), "")
 	assert_eq(GameState.ship.ship_id, "mula")
-	assert_eq(GameState.hold.total(), 0)
+	assert_eq(GameState.hold.total(), 2, "solo sus dos células")
+	assert_eq(GameState.hold.count("hierro"), 0)
 	assert_eq(GameState.hold.capacity, 40)
 	assert_eq(GameState.max_hull, 150)
 	GameState.hold.add("cobre", 2)
@@ -150,7 +151,7 @@ func test_hangar_card_shows_cargo_and_stats() -> void:
 	var caza: String = panel.card_text("caza")
 	assert_true("5 / 20" in caza, caza)
 	var mula: String = panel.card_text("mula")
-	assert_true("0 / 40" in mula, mula)
+	assert_true("2 / 40" in mula, mula)
 	assert_true("150" in mula, mula)
 	panel.close()
 	base.free()
@@ -183,5 +184,48 @@ func test_can_reach_the_landed_mula() -> void:
 	base.character.model.look_at(landed.global_position, Vector3.UP)
 	base.character._find_target()
 	assert_eq(base.character._target, landed)
+	base.free()
+	await tree.process_frame
+
+
+func test_remounting_armour_does_not_repair() -> void:
+	_fresh()
+	GameState.ship.mount("int_2", "blindaje_1")
+	GameState.apply_ship()
+	GameState.set_hull(40)
+	GameState.location = "station"
+	assert_eq(GameState.unmount_module("int_2"), "")
+	assert_eq(GameState.mount_stored("int_2", "blindaje_1"), "")
+	assert_true(GameState.hull <= 40, "casco %d" % GameState.hull)
+
+
+func test_combat_laser_is_always_key_1() -> void:
+	_fresh()
+	GameState.switch_ship("mula")
+	var player = preload("res://scenes/player.tscn").instantiate()
+	(Engine.get_main_loop() as SceneTree).root.add_child(player)
+	assert_eq(player.bar_entries()[0], "laser_combate")
+	assert_eq(player.laser_mode, "combat")
+	player.free()
+
+
+func test_mula_starts_with_cells() -> void:
+	_fresh()
+	GameState.switch_ship("mula")
+	assert_true(GameState.cells() >= 2)
+
+
+func test_switch_moves_character_out_of_the_bigger_ship() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var base = await _open_base()
+	var landed: Node3D = tree.get_first_node_in_group("landed_ship")
+	base.character.global_position = landed.global_position + Vector3(0, 0, 2.0)
+	GameState.switch_ship("mula")
+	await tree.process_frame
+	var shape := landed.get_node("Body/CollisionShape3D") as CollisionShape3D
+	var box := shape.shape as BoxShape3D
+	var local: Vector3 = shape.global_transform.affine_inverse() * base.character.global_position
+	var inside := absf(local.x) < box.size.x * 0.5 and absf(local.z) < box.size.z * 0.5
+	assert_false(inside, "el personaje quedó dentro de la nave: %s" % local)
 	base.free()
 	await tree.process_frame
