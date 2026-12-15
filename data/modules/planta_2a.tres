@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ModuleData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/module_data.gd" id="1_jr61p"]
+
+[resource]
+script = ExtResource("1_jr61p")
+id = "planta_2a"
+display_name = "Planta de energía 2A"
+description = "Da 18 de energía a los módulos."
+kind = "planta"
+slot_type = "core"
+size = 2
+rating = "A"
+price = 2400
+value = 18.0

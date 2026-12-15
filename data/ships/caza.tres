@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ShipData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/ship_data.gd" id="1_hf80v"]
+
+[resource]
+script = ExtResource("1_hf80v")
+id = "caza"
+display_name = "Caza"
+description = "La nave vieja que heredaste: pequeña y ágil, sirve para un poco de todo."
+price = 4000
+core_size = 2
+tool_sizes = Array[int]([1, 1])
+internal_sizes = Array[int]([3, 3, 2])
+default_modules = {
+"core_motores": "motores_2c",
+"core_planta": "planta_2c",
+"core_salto": "salto_2c",
+"int_0": "bodega_3",
+"tool_0": "laser_combate_1",
+"tool_1": "laser_minero_1"
+}

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ModuleData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/module_data.gd" id="1_nl1kl"]
+
+[resource]
+script = ExtResource("1_nl1kl")
+id = "salto_2a"
+display_name = "Motor de salto 2A"
+description = "Alcance de salto: 14 años luz con la bodega vacía. Pide 2 aleaciones de titanio, 2 circuitos y 1 ámbar estelar."
+kind = "salto"
+slot_type = "core"
+size = 2
+rating = "A"
+price = 2500
+energy = 4.0
+value = 14.0
+requires = {
+"aleacion_titanio": 2,
+"ambar_estelar": 1,
+"circuitos": 2
+}
+sold_at_kinds = Array[String](["industrial"])

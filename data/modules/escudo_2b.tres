@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ModuleData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/module_data.gd" id="1_vf3ta"]
+
+[resource]
+script = ExtResource("1_vf3ta")
+id = "escudo_2b"
+display_name = "Escudo 2B"
+description = "72 puntos de escudo: recibe el daño antes que el casco."
+kind = "escudo"
+slot_type = "internal"
+size = 2
+rating = "B"
+price = 2250
+energy = 3.0
+value = 72.0

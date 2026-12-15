@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ModuleData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/module_data.gd" id="1_4w7xn"]
+
+[resource]
+script = ExtResource("1_4w7xn")
+id = "bodega_2"
+display_name = "Bodega (tamaño 2)"
+description = "10 huecos de carga."
+kind = "bodega"
+slot_type = "internal"
+size = 2
+price = 700
+value = 10.0

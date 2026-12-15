@@ -8,6 +8,8 @@ var recipes: Dictionary = {}
 var upgrades: Dictionary = {}
 var systems: Dictionary = {}
 var stations: Dictionary = {}
+var modules: Dictionary = {}
+var ships: Dictionary = {}
 ## id de estación → id de su sistema.
 var station_systems: Dictionary = {}
 
@@ -18,6 +20,8 @@ func load_all(root := "res://data") -> void:
 	recipes = _load_dir(root + "/recipes")
 	upgrades = _load_dir(root + "/upgrades")
 	systems = _load_dir(root + "/systems")
+	modules = _load_dir(root + "/modules")
+	ships = _load_dir(root + "/ships")
 	stations = {}
 	station_systems = {}
 	for s: SystemData in systems.values():
@@ -50,6 +54,14 @@ func label(key: String) -> String:
 		return key
 	var q := Stack.quality_of(key)
 	return it.display_name if q == 0 else "%s (%s)" % [it.display_name, Stack.QUALITY_NAMES[q]]
+
+
+func module(id: String) -> ModuleData:
+	return modules.get(id)
+
+
+func ship(id: String) -> ShipData:
+	return ships.get(id)
 
 
 func system(id: String) -> SystemData:

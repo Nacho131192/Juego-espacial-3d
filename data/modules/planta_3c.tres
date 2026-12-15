@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ModuleData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/module_data.gd" id="1_hsnwd"]
+
+[resource]
+script = ExtResource("1_hsnwd")
+id = "planta_3c"
+display_name = "Planta de energía 3C"
+description = "Da 16 de energía a los módulos."
+kind = "planta"
+slot_type = "core"
+size = 3
+rating = "C"
+price = 2000
+value = 16.0

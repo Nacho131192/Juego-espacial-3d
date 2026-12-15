@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ModuleData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/module_data.gd" id="1_cp7nw"]
+
+[resource]
+script = ExtResource("1_cp7nw")
+id = "escudo_3b"
+display_name = "Escudo 3B"
+description = "120 puntos de escudo: recibe el daño antes que el casco."
+kind = "escudo"
+slot_type = "internal"
+size = 3
+rating = "B"
+price = 4500
+energy = 4.5
+value = 120.0

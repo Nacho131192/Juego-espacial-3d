@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ModuleData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/module_data.gd" id="1_ksybs"]
+
+[resource]
+script = ExtResource("1_ksybs")
+id = "blindaje_1"
+display_name = "Blindaje (tamaño 1)"
+description = "+50 de casco máximo."
+kind = "blindaje"
+slot_type = "internal"
+price = 1800
+value = 50.0

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ModuleData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/module_data.gd" id="1_bwvgy"]
+
+[resource]
+script = ExtResource("1_bwvgy")
+id = "motores_2c"
+display_name = "Motores 2C"
+description = "Velocidad y giro × 1.0."
+kind = "motores"
+slot_type = "core"
+size = 2
+rating = "C"
+price = 800
+energy = 4.0
+value = 1.0

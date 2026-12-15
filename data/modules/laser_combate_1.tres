@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ModuleData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/module_data.gd" id="1_ty7n3"]
+
+[resource]
+script = ExtResource("1_ty7n3")
+id = "laser_combate_1"
+display_name = "Láser de combate"
+description = "Dispara a naves enemigas."
+kind = "laser_combate"
+slot_type = "tool"
+price = 500
+energy = 1.0
+value = 1.0

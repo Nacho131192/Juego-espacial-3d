@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ModuleData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/module_data.gd" id="1_gb28c"]
+
+[resource]
+script = ExtResource("1_gb28c")
+id = "motores_2b"
+display_name = "Motores 2B"
+description = "Velocidad y giro × 1.08."
+kind = "motores"
+slot_type = "core"
+size = 2
+rating = "B"
+price = 1440
+energy = 4.0
+value = 1.08

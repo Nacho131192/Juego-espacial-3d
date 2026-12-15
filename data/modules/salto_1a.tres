@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ModuleData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/module_data.gd" id="1_imfhv"]
+
+[resource]
+script = ExtResource("1_imfhv")
+id = "salto_1a"
+display_name = "Motor de salto 1A"
+description = "Alcance de salto: 10 años luz con la bodega vacía."
+kind = "salto"
+slot_type = "core"
+rating = "A"
+price = 1170
+energy = 2.0
+value = 10.0

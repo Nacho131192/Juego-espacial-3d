@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ModuleData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/module_data.gd" id="1_bnwcv"]
+
+[resource]
+script = ExtResource("1_bnwcv")
+id = "salto_2b"
+display_name = "Motor de salto 2B"
+description = "Alcance de salto: 12 años luz con la bodega vacía."
+kind = "salto"
+slot_type = "core"
+size = 2
+rating = "B"
+price = 1872
+energy = 4.0
+value = 12.0

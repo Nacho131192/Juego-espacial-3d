@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ModuleData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/module_data.gd" id="1_yyw1h"]
+
+[resource]
+script = ExtResource("1_yyw1h")
+id = "salto_3c"
+display_name = "Motor de salto 3C"
+description = "Alcance de salto: 12 años luz con la bodega vacía."
+kind = "salto"
+slot_type = "core"
+size = 3
+rating = "C"
+price = 2600
+energy = 6.0
+value = 12.0

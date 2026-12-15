@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ModuleData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/module_data.gd" id="1_frgnr"]
+
+[resource]
+script = ExtResource("1_frgnr")
+id = "motores_1c"
+display_name = "Motores 1C"
+description = "Velocidad y giro × 1.0."
+kind = "motores"
+slot_type = "core"
+rating = "C"
+price = 300
+energy = 2.0
+value = 1.0

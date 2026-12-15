@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ModuleData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/module_data.gd" id="1_g0f6a"]
+
+[resource]
+script = ExtResource("1_g0f6a")
+id = "motores_2a"
+display_name = "Motores 2A"
+description = "Velocidad y giro × 1.15."
+kind = "motores"
+slot_type = "core"
+size = 2
+rating = "A"
+price = 2400
+energy = 4.0
+value = 1.15

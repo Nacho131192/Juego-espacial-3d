@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ModuleData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/module_data.gd" id="1_sp6xs"]
+
+[resource]
+script = ExtResource("1_sp6xs")
+id = "escudo_1c"
+display_name = "Escudo 1C"
+description = "30 puntos de escudo: recibe el daño antes que el casco."
+kind = "escudo"
+slot_type = "internal"
+rating = "C"
+price = 600
+energy = 1.0
+value = 30.0

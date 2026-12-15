@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ModuleData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/module_data.gd" id="1_37yu0"]
+
+[resource]
+script = ExtResource("1_37yu0")
+id = "laser_minero_mk2_1"
+display_name = "Láser minero Mk2"
+description = "Rompe los asteroides el doble de rápido."
+kind = "laser_minero"
+slot_type = "tool"
+price = 1200
+energy = 1.5
+value = 2.0

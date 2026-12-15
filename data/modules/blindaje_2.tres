@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ModuleData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/module_data.gd" id="1_ajf85"]
+
+[resource]
+script = ExtResource("1_ajf85")
+id = "blindaje_2"
+display_name = "Blindaje (tamaño 2)"
+description = "+100 de casco máximo."
+kind = "blindaje"
+slot_type = "internal"
+size = 2
+price = 3600
+value = 100.0

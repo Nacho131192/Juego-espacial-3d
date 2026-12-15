@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ModuleData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/module_data.gd" id="1_rbxbt"]
+
+[resource]
+script = ExtResource("1_rbxbt")
+id = "salto_1b"
+display_name = "Motor de salto 1B"
+description = "Alcance de salto: 9 años luz con la bodega vacía."
+kind = "salto"
+slot_type = "core"
+rating = "B"
+price = 702
+energy = 2.0
+value = 9.0

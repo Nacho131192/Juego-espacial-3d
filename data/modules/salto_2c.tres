@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ModuleData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/module_data.gd" id="1_dasks"]
+
+[resource]
+script = ExtResource("1_dasks")
+id = "salto_2c"
+display_name = "Motor de salto 2C"
+description = "Alcance de salto: 10 años luz con la bodega vacía."
+kind = "salto"
+slot_type = "core"
+size = 2
+rating = "C"
+price = 1040
+energy = 4.0
+value = 10.0

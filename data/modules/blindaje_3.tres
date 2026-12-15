@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ModuleData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/module_data.gd" id="1_hwahk"]
+
+[resource]
+script = ExtResource("1_hwahk")
+id = "blindaje_3"
+display_name = "Blindaje (tamaño 3)"
+description = "+150 de casco máximo."
+kind = "blindaje"
+slot_type = "internal"
+size = 3
+price = 5400
+value = 150.0
