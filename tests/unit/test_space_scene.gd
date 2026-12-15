@@ -140,3 +140,55 @@ func test_space_warning_above_panels() -> void:
 	assert_true(layer.layer > space.hud.layer, "el aviso queda debajo del mapa y del panel")
 	space.free()
 	await tree.process_frame
+
+
+func test_shield_row_only_with_shield() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var space = await _open_space()
+	await tree.process_frame
+	assert_false(space.hud.shield_bar.is_visible_in_tree(), "sin escudo no hay fila")
+	GameState.ship.mount("int_1", "escudo_1c")
+	GameState._change_ship(func() -> void: pass)
+	GameState.shield = GameState.ship.shield_max()
+	await tree.process_frame
+	assert_true(space.hud.shield_bar.is_visible_in_tree(), "con escudo se ve la fila")
+	assert_eq(space.hud.shield_bar.fraction, 1.0)
+	space.free()
+	await tree.process_frame
+
+
+func test_power_indicator() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var space = await _open_space()
+	GameState.cycle_power()
+	await tree.process_frame
+	assert_true("Motores" in space.hud.power_label.text, space.hud.power_label.text)
+	GameState.power_mode = "equilibrado"
+	space.free()
+	await tree.process_frame
+
+
+func test_ship_panel_lists_modules() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var space = await _open_space()
+	var panel = space.open_ship_panel()
+	await tree.process_frame
+	var lines: Array[String] = panel.module_lines()
+	assert_eq(lines.size(), 6, str(lines))
+	var joined := "\n".join(lines)
+	assert_true("Planta de energía 2C" in joined, joined)
+	assert_false(space.player.controls_enabled)
+	panel.close()
+	await tree.process_frame
+	assert_true(space.player.controls_enabled)
+	space.free()
+	await tree.process_frame
+
+
+func test_panel_key_in_help() -> void:
+	var found := false
+	for e: Dictionary in ControlsHelp.ENTRIES["space"]:
+		if "panel_nave" in e.get("actions", []) and e.get("group", "") == "NAVEGACIÓN":
+			found = true
+	assert_true(found, "falta la tecla del panel de nave en la ayuda")
+	assert_true(InputMap.has_action("panel_nave"))

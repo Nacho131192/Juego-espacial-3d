@@ -38,6 +38,7 @@ const ACTIONS := {
 	"panel_sistema": [KEY_N],
 	"mapa_galactico": [KEY_M],
 	"potencia": [KEY_V],
+	"panel_nave": [KEY_I],
 }
 
 

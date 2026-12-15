@@ -17,6 +17,7 @@ const ENTRIES := {
 		{"group": "ARMAS Y ACCIONES", "mouse": "Rueda del ratón", "text": "Recorrer la barra"},
 		{"group": "ARMAS Y ACCIONES", "actions": ["interactuar"], "text": "Acción: aterrizar o atracar; dormir si está elegido (sin enemigos cerca)"},
 		{"group": "NAVEGACIÓN", "actions": ["panel_sistema"], "text": "Panel del sistema: destinos, estaciones y peligro (elige destino)"},
+		{"group": "NAVEGACIÓN", "actions": ["panel_nave"], "text": "Panel de nave: módulos, energía, escudo y carga"},
 		{"group": "NAVEGACIÓN", "actions": ["supercrucero"], "text": "Supercrucero hacia el destino elegido (otra vez lo corta)"},
 		{"group": "NAVEGACIÓN", "actions": ["turbo"], "text": "En supercrucero: sobrecarga (el doble de rápido; luego 10 s sobrecalentado)"},
 		{"group": "NAVEGACIÓN", "actions": ["mapa_galactico"], "text": "Mapa galáctico: saltar a otro sistema o pedir remolque"},

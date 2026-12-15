@@ -52,6 +52,7 @@ La **E** es la tecla de acción. Abajo en el centro hay una barra: eliges qué h
 | E | Aterrizar en la base / atracar en la estación. Con "Dormir" elegido, dormir (sin enemigos cerca) |
 | Clic | Controlar con el ratón (Esc lo suelta) |
 | N | Panel del sistema: destinos, estaciones y peligro; elige destino |
+| I | Panel de nave: módulos, energía, escudo y carga |
 | J | Supercrucero hacia el destino elegido (otra vez lo corta) |
 | Shift en supercrucero | Sobrecarga: el doble de rápido, pero luego 10 s sin turbo ni disparo |
 | M | Mapa galáctico: saltar a otro sistema o pedir remolque |

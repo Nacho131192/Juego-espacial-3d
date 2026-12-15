@@ -2,7 +2,7 @@ extends SceneTree
 # Capturas de la interfaz en estilo C, para compararlas con las maquetas del lienzo.
 # Uso: godot --path . -s res://pruebas_estilo/captura_interfaz.gd -- <pantalla> <salida.png> [ancho alto]
 # Pantallas: pasar, fabrica, carta, base, espacio, vender, comprar, taller, mapa, sistema,
-#            ayuda, dormir, salto, menu.
+#            ayuda, dormir, salto, menu, escudo (espacio con escudo), nave (panel de nave).
 func _initialize() -> void:
 	await process_frame
 	var args := OS.get_cmdline_user_args()
@@ -46,8 +46,12 @@ func _initialize() -> void:
 			elif what == "dormir":
 				root.get_node("SceneManager").flash_message("Buenas noches, Nacho…\n\nDía 8", 60.0,
 					["Partida guardada", "La fábrica terminó: Pan estelar (excelente) ×2"], "luna")
-		"espacio", "mapa", "sistema", "ayuda", "salto":
+		"espacio", "mapa", "sistema", "ayuda", "salto", "escudo", "nave":
 			gs.system_id = "velo_violeta"
+			if what in ["escudo", "nave"]:
+				gs.ship.mount("int_1", "escudo_1c")
+				gs.apply_ship()
+				gs.shield = 22.0
 			gs.arrival = "jump"
 			gs.location = "space"
 			gs.hull = 82
@@ -63,6 +67,8 @@ func _initialize() -> void:
 				s.open_system_panel()
 			elif what == "ayuda":
 				root.get_node("ControlsHelp").open("space")
+			elif what == "nave":
+				s.open_ship_panel()
 			elif what == "salto":
 				gs.hold.clear()
 				gs.hold.add("celula_energia", 4)

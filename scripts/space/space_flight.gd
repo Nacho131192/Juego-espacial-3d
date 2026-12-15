@@ -5,6 +5,7 @@ extends Node3D
 
 const PlayerScript := preload("res://scripts/player.gd")
 const SystemPanel := preload("res://scripts/ui/system_panel.gd")
+const ShipPanel := preload("res://scripts/ui/ship_panel.gd")
 const GalaxyMap := preload("res://scripts/ui/galaxy_map.gd")
 ## Sin enemigos a esta distancia se puede saltar o pedir remolque (alcance de persecución pirata).
 const SAFE_JUMP_RADIUS := 300.0
@@ -99,6 +100,8 @@ func _physics_process(delta: float) -> void:
 		open_system_panel()
 	if Input.is_action_just_pressed("mapa_galactico"):
 		open_galaxy_map()
+	if Input.is_action_just_pressed("panel_nave"):
+		open_ship_panel()
 	if Input.is_action_just_pressed("potencia"):
 		var mode := GameState.cycle_power()
 		hud.show_warning("Potencia: %s" % GameState.POWER_NAMES[mode])
@@ -303,6 +306,14 @@ func open_system_panel() -> Control:
 	if _panel != null and is_instance_valid(_panel):
 		return _panel
 	_panel = SystemPanel.new()
+	_open_panel()
+	return _panel
+
+
+func open_ship_panel() -> Control:
+	if _panel != null and is_instance_valid(_panel):
+		return _panel
+	_panel = ShipPanel.new()
 	_open_panel()
 	return _panel
 

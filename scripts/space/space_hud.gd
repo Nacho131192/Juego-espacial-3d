@@ -16,6 +16,9 @@ var bar: ActionBar
 var status_plate: PanelContainer
 var system_label: Label
 var day_label: Label
+var shield_bar: UiStyle.FillBar
+var shield_label: Label
+var _shield_caption: Label
 var hull_bar: UiStyle.FillBar
 var hull_label: Label
 var hold_bar: UiStyle.FillBar
@@ -23,6 +26,9 @@ var hold_label: Label
 var credits_label: Label
 var cells_label: Label
 var debt_label: Label
+## Modo de potencia activo (la casilla naranja).
+var power_label: Label
+var _power_segments: Dictionary = {}
 ## Lo que hay terminado en tu base (parcelas, fábrica), debajo de la placa de estado.
 var ready_plate: PanelContainer
 var ready_label: Label
@@ -65,7 +71,7 @@ func _ready() -> void:
 	add_child(action_chip)
 	bar = ActionBar.new()
 	add_child(bar)
-	key_chips = HudKit.key_row([["N", "sistema"], ["M", "mapa"], ["J", "supercrucero"], ["H", "controles"]])
+	key_chips = HudKit.key_row([["N", "sistema"], ["I", "nave"], ["V", "potencia"], ["M", "mapa"], ["J", "supercrucero"], ["H", "controles"]])
 	add_child(key_chips)
 
 
@@ -87,6 +93,10 @@ func _build_status() -> void:
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 6)
 	box.add_child(grid)
+	var sh := _bar_row(grid, "Escudo", Color("#9FD6FF"))
+	shield_bar = sh[0]
+	shield_label = sh[1]
+	_shield_caption = sh[2]
 	var h := _bar_row(grid, "Casco", UiStyle.BLUE)
 	hull_bar = h[0]
 	hull_label = h[1]
@@ -99,6 +109,50 @@ func _build_status() -> void:
 	credits_label = HudKit.stat(row, "Créditos", UiStyle.PEACH)
 	cells_label = HudKit.stat(row, "Células")
 	debt_label = HudKit.stat(row, "Deuda", UiStyle.RED)
+	_build_power(box)
+
+
+## Reparto de potencia: rótulo con su tecla y tres casillas, la activa en naranja.
+func _build_power(box: VBoxContainer) -> void:
+	var head := HBoxContainer.new()
+	box.add_child(head)
+	var cap := UiStyle.eyebrow("Potencia")
+	cap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(cap)
+	head.add_child(UiStyle.key_chip("V"))
+	var track := PanelContainer.new()
+	var ts := StyleBoxFlat.new()
+	ts.bg_color = UiStyle.SUNK
+	ts.set_content_margin_all(3)
+	track.add_theme_stylebox_override("panel", ts)
+	box.add_child(track)
+	var segs := HBoxContainer.new()
+	segs.add_theme_constant_override("separation", 3)
+	track.add_child(segs)
+	for mode in ["motores", "equilibrado", "escudo"]:
+		var seg := PanelContainer.new()
+		seg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		segs.add_child(seg)
+		var l := UiStyle.label(GameState.POWER_NAMES[mode], 13, UiStyle.LABEL)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		seg.add_child(l)
+		_power_segments[mode] = [seg, l]
+	_update_power()
+
+
+func _update_power() -> void:
+	for mode: String in _power_segments:
+		var seg: PanelContainer = _power_segments[mode][0]
+		var l: Label = _power_segments[mode][1]
+		var active := mode == GameState.power_mode
+		var st: StyleBox = UiStyle.plate(UiStyle.ORANGE, 4) if active else StyleBoxEmpty.new()
+		st.content_margin_top = 3
+		st.content_margin_bottom = 3
+		seg.add_theme_stylebox_override("panel", st)
+		l.add_theme_color_override("font_color", Color("#1A0E06") if active else UiStyle.LABEL)
+		l.add_theme_font_override("font", UiStyle.font(700 if active else 600))
+		if active:
+			power_label = l
 
 
 func _bar_row(grid: GridContainer, caption: String, color: Color) -> Array:
@@ -113,7 +167,7 @@ func _bar_row(grid: GridContainer, caption: String, color: Color) -> Array:
 	v.custom_minimum_size.x = 44
 	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	grid.add_child(v)
-	return [bar_node, v]
+	return [bar_node, v, c]
 
 
 func _build_cruise() -> void:
@@ -149,6 +203,14 @@ func _process(delta: float) -> void:
 	var sys := GameState.current_system()
 	system_label.text = sys.display_name if sys else "?"
 	day_label.text = "Día %d · %s" % [GameState.clock.day, GameState.clock.time_string()]
+	var top_shield := GameState.ship.shield_max() if GameState.ship else 0.0
+	for n: CanvasItem in [_shield_caption, shield_bar, shield_label]:
+		n.visible = top_shield > 0.0
+	if top_shield > 0.0:
+		shield_bar.fraction = GameState.shield / top_shield
+		shield_label.text = str(roundi(GameState.shield))
+	if power_label == null or power_label.text != GameState.POWER_NAMES[GameState.power_mode]:
+		_update_power()
 	hull_bar.fraction = float(GameState.hull) / maxf(GameState.max_hull, 1)
 	hull_label.text = str(GameState.hull)
 	hold_bar.fraction = float(GameState.hold.total()) / maxf(GameState.hold.capacity, 1)
