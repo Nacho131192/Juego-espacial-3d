@@ -47,3 +47,55 @@ func test_caza_sheet() -> void:
 	assert_eq(s.hull, 100)
 	assert_eq(s.default_modules, {"core_planta": "planta_2c", "core_motores": "motores_2c",
 		"core_salto": "salto_2c", "int_0": "bodega_3", "tool_0": "laser_combate_1", "tool_1": "laser_minero_1"})
+
+
+func test_starter_stats() -> void:
+	var l := Loadout.from_ship(_db(), "caza")
+	assert_eq(l.hold_capacity(), 20)
+	assert_eq(l.max_hull(), 100)
+	assert_eq(l.jump_base(), 10.0)
+	assert_eq(l.speed_mult(), 1.0)
+	assert_eq(l.mining_power(), 1.0)
+	assert_eq(l.shield_max(), 0.0)
+	assert_eq(l.energy_used(), 10.0)
+	assert_eq(l.energy_total(), 12.0)
+	assert_eq(l.tool_kinds(), ["laser_combate", "laser_minero"] as Array[String])
+	assert_eq(l.slot_keys().size(), 8)
+
+
+func test_fit_rules() -> void:
+	var l := Loadout.from_ship(_db(), "caza")
+	assert_true(l.why_not_fit("int_2", "bodega_3").begins_with("No cabe"), l.why_not_fit("int_2", "bodega_3"))
+	assert_eq(l.why_not_fit("int_2", "pasaje_2"), "")
+	assert_true(l.why_not_fit("core_planta", "planta_1a") != "", "los básicos piden el tamaño exacto")
+	assert_true(l.why_not_fit("tool_0", "bodega_1") != "")
+	assert_true(l.why_not_fit("core_motores", "planta_2c") != "", "cada básico es de su tipo")
+	assert_true(l.why_not_fit("int_1", "escudo_3a").begins_with("Falta energía"), l.why_not_fit("int_1", "escudo_3a"))
+
+
+func test_weaker_plant_refused() -> void:
+	var l := Loadout.from_ship(_db(), "caza")
+	assert_eq(l.why_not_fit("int_1", "escudo_2c"), "")
+	l.mount("int_1", "escudo_2c")
+	assert_eq(l.energy_used(), 12.0)
+	assert_true(l.why_not_fit("int_2", "pasaje_2").begins_with("Falta energía"))
+	assert_eq(l.why_not_fit("core_planta", "planta_2b"), "")
+	assert_eq(l.mount("core_planta", "planta_2b"), "planta_2c")
+	assert_eq(l.why_not_fit("int_2", "pasaje_2"), "")
+	l.mount("int_2", "pasaje_2")
+	assert_true(l.why_not_fit("core_planta", "planta_2c").begins_with("Falta energía"))
+	assert_eq(l.unmount("core_planta"), "", "los básicos no se desmontan")
+	assert_eq(l.passenger_seats(), 4)
+	assert_eq(l.shield_max(), 60.0)
+
+
+func test_dict_round_trip() -> void:
+	var db := _db()
+	var l := Loadout.from_ship(db, "caza")
+	l.mount("int_1", "escudo_1b")
+	assert_eq(Loadout.from_dict(db, l.to_dict()).to_dict(), l.to_dict())
+	var d := l.to_dict()
+	d["slots"]["int_1"] = "no_existe"
+	var l2 := Loadout.from_dict(db, d)
+	assert_eq(l2.module_at("int_1"), null)
+	assert_eq(l2.slots["int_1"], "")
