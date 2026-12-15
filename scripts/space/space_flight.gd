@@ -308,7 +308,7 @@ func open_system_panel() -> Control:
 func do_action() -> void:
 	if _current_zone != null:
 		_dock(_current_zone)
-	elif player.slot == player.SLEEP_SLOT:
+	elif player.slot == player.sleep_slot():
 		_try_sleep()
 
 

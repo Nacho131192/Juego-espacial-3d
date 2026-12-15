@@ -9,8 +9,8 @@ const ExplosionScript := preload("res://scripts/explosion.gd")
 
 const COMBAT_COLOR := Color(0.35, 1.0, 1.0)
 const MINING_COLOR := Color(1.0, 0.55, 0.15)
-const SLOT_COUNT := 3
-const SLEEP_SLOT := 2
+## Tipo de herramienta montada -> modo del láser.
+const TOOL_MODES := {"laser_combate": "combat", "laser_minero": "mining"}
 
 @export_group("Velocidad")
 @export var cruise_speed := 30.0
@@ -50,6 +50,8 @@ var throttle := 0.0
 var laser_mode := "combat"
 ## Casilla elegida en la barra: 0 láser de combate, 1 láser minero, 2 dormir.
 var slot := 0
+## Velocidades y giros de la escena, antes de aplicar los motores de la nave.
+var _base: Dictionary = {}
 ## Si es false, la nave no responde a los controles (por ejemplo, durante un fundido).
 var controls_enabled := true
 ## Segundos que quedan de sobrecalentamiento (tras una sobrecarga): sin turbo ni disparo.
@@ -78,6 +80,10 @@ var _flame_mat: StandardMaterial3D
 func _ready() -> void:
 	add_to_group("player")
 	_build_model()
+	_base = {"cruise_speed": cruise_speed, "max_speed": max_speed, "turbo_speed": turbo_speed,
+		"pitch_rate": pitch_rate, "yaw_rate": yaw_rate, "roll_rate": roll_rate}
+	GameState.ship_changed.connect(refresh_ship)
+	refresh_ship()
 	throttle = cruise_speed
 	speed = 0.0
 	velocity = Vector3.ZERO
@@ -145,8 +151,8 @@ func snap_camera() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if alive and controls_enabled:
-		for i in SLOT_COUNT:
-			if event.is_action_pressed("herramienta_%d" % (i + 1)):
+		for i in bar_entries().size():
+			if InputMap.has_action("herramienta_%d" % (i + 1)) and event.is_action_pressed("herramienta_%d" % (i + 1)):
 				select_slot(i)
 				return
 		if event.is_action_pressed("barra_anterior"):
@@ -163,16 +169,58 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
+## Casillas de la barra: un tipo de herramienta montada por casilla, y «dormir» al final.
+func bar_entries() -> Array[String]:
+	var out: Array[String] = GameState.ship.tool_kinds()
+	out.append("dormir")
+	return out
+
+
+func sleep_slot() -> int:
+	return bar_entries().size() - 1
+
+
 ## Con "Dormir" elegido se sigue disparando el último láser.
 func select_slot(i: int) -> void:
-	slot = wrapi(i, 0, SLOT_COUNT)
-	if slot != SLEEP_SLOT:
-		laser_mode = "mining" if slot == 1 else "combat"
+	var entries := bar_entries()
+	slot = wrapi(i, 0, entries.size())
+	if entries[slot] != "dormir":
+		laser_mode = TOOL_MODES.get(entries[slot], "combat")
 
 
 ## Vuelve a la casilla del láser que se estaba usando.
 func select_last_laser() -> void:
-	select_slot(1 if laser_mode == "mining" else 0)
+	var entries := bar_entries()
+	for i in entries.size():
+		if TOOL_MODES.get(entries[i], "") == laser_mode:
+			select_slot(i)
+			return
+	select_slot(0)
+
+
+## Aplica la nave equipada: velocidades y giros según los motores, y una barra
+## que solo tiene las herramientas montadas.
+func refresh_ship() -> void:
+	if _base.is_empty():
+		return
+	var mult: float = GameState.ship.speed_mult()
+	var turn: float = GameState.ship.turn_mult()
+	cruise_speed = _base.cruise_speed * mult
+	max_speed = _base.max_speed * mult
+	turbo_speed = _base.turbo_speed * mult
+	pitch_rate = _base.pitch_rate * turn
+	yaw_rate = _base.yaw_rate * turn
+	roll_rate = _base.roll_rate * turn
+	var entries := bar_entries()
+	var modes: Array[String] = []
+	for k in entries:
+		if TOOL_MODES.has(k):
+			modes.append(TOOL_MODES[k])
+	if not laser_mode in modes:
+		laser_mode = modes[0] if not modes.is_empty() else ""
+	slot = clampi(slot, 0, entries.size() - 1)
+	if entries[slot] != "dormir":
+		select_slot(slot)
 
 
 func _physics_process(delta: float) -> void:
@@ -251,7 +299,7 @@ func _crash(hit: KinematicCollision3D) -> void:
 
 func _shoot(delta: float) -> void:
 	_fire_cooldown -= delta
-	if _fire_cooldown > 0.0 or not Input.is_action_pressed("disparar"):
+	if _fire_cooldown > 0.0 or laser_mode == "" or not Input.is_action_pressed("disparar"):
 		return
 	var mining := laser_mode == "mining"
 	_fire_cooldown = mining_interval if mining else fire_interval

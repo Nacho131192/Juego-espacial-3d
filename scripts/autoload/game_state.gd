@@ -2,6 +2,8 @@ extends Node
 ## Estado de la partida y reglas del juego (autoload "GameState").
 ## Las escenas leen y modifican este estado; él hace avanzar el tiempo.
 
+## La nave equipada ha cambiado (módulos montados o desmontados).
+signal ship_changed
 signal day_started(day: int)
 signal passed_out
 signal credits_changed(value: int)
@@ -609,6 +611,7 @@ func apply_ship() -> void:
 	mining_power = ship.mining_power()
 	shield = clampf(shield, 0.0, ship.shield_max())
 	hull_changed.emit(hull, max_hull)
+	ship_changed.emit()
 
 
 ## Cambia la nave y aplica el resultado. Lo que sube el casco máximo o el escudo

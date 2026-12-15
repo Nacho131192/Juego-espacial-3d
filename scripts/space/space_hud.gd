@@ -4,6 +4,13 @@ extends CanvasLayer
 ## chip de acción, avisos, barra de acciones y chips de teclas.
 
 var player: Node
+
+## Tipo de casilla -> [nombre, icono, color del icono].
+const BAR_INFO := {
+	"laser_combate": ["Láser combate", "laser", UiStyle.BLUE],
+	"laser_minero": ["Láser minero", "laser_minero", Color("#F2A65A")],
+	"dormir": ["Dormir", "luna", Color("#C9D2E3")],
+}
 var bar: ActionBar
 
 var status_plate: PanelContainer
@@ -57,8 +64,6 @@ func _ready() -> void:
 	action_chip.visible = false
 	add_child(action_chip)
 	bar = ActionBar.new()
-	bar.set_icons(["laser", "laser_minero", "luna"] as Array[String], [0, 0, 0] as Array[int],
-		[UiStyle.BLUE, Color("#F2A65A"), Color("#C9D2E3")] as Array[Color])
 	add_child(bar)
 	key_chips = HudKit.key_row([["N", "sistema"], ["M", "mapa"], ["J", "supercrucero"], ["H", "controles"]])
 	add_child(key_chips)
@@ -157,9 +162,9 @@ func _process(delta: float) -> void:
 	ready_plate.visible = ready != ""
 	ready_plate.position = status_plate.position + Vector2(0, status_plate.size.y + 10)
 	var slot: int = player.slot if player else 0
-	bar.show_slots(["Láser combate", "Láser minero", "Dormir"], slot)
+	_update_bar(slot)
 	var prompt := _prompt
-	if prompt == "" and player and player.slot == player.SLEEP_SLOT:
+	if prompt == "" and player and player.slot == player.sleep_slot():
 		prompt = "E: dormir en la nave (guarda la partida)"
 	HudKit.set_action(action_chip, prompt)
 	var flight := get_parent()
@@ -169,6 +174,23 @@ func _process(delta: float) -> void:
 	if _warning_time <= 0.0:
 		warning_label.text = ""
 	warning_plate.visible = warning_label.text != ""
+
+
+## Barra de acciones según las herramientas montadas (más «Dormir»).
+func _update_bar(slot: int) -> void:
+	var entries: Array[String] = player.bar_entries() if player else ["laser_combate", "laser_minero", "dormir"] as Array[String]
+	var names: Array = []
+	var icons: Array[String] = []
+	var colors: Array[Color] = []
+	var counts: Array[int] = []
+	for k in entries:
+		var info: Array = BAR_INFO.get(k, [k, "caja", UiStyle.TEXT])
+		names.append(info[0])
+		icons.append(info[1])
+		colors.append(info[2])
+		counts.append(0)
+	bar.set_icons(icons, counts, colors)
+	bar.show_slots(names, slot)
 
 
 ## Placa de supercrucero: rótulo azul (SUPERCRUCERO, SOBRECALENTADO, RECARGANDO…),

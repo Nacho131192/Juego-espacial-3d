@@ -163,7 +163,7 @@ func test_sleep_and_pass_out_end_supercruise():
 	assert_false(s.supercruising)
 	s.select_target(_dest(s, "Brote"))
 	s.toggle_supercruise()
-	s.player.slot = s.player.SLEEP_SLOT
+	s.player.slot = s.player.sleep_slot()
 	s._try_sleep()
 	assert_false(s.supercruising)
 	s.free()
