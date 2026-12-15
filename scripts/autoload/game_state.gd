@@ -2,8 +2,9 @@ extends Node
 ## Estado de la partida y reglas del juego (autoload "GameState").
 ## Las escenas leen y modifican este estado; él hace avanzar el tiempo.
 
-## La nave equipada ha cambiado (módulos montados o desmontados).
+## La nave equipada ha cambiado (módulos montados o desmontados) o el reparto de potencia.
 signal ship_changed
+signal shield_changed(value: float, max_value: float)
 signal day_started(day: int)
 signal passed_out
 signal credits_changed(value: int)
@@ -12,6 +13,12 @@ signal hull_changed(value: int, max_value: int)
 const START_CREDITS := 500
 const HOLD_START := 20
 const START_SHIP := "caza"
+## Escudo: empieza a recargarse tras 6 s sin daño, a un 10 % de su máximo por segundo.
+const SHIELD_DELAY := 6.0
+const SHIELD_REGEN := 0.10
+## Reparto de potencia (tecla V).
+const POWER_MODES := ["equilibrado", "motores", "escudo"]
+const POWER_NAMES := {"equilibrado": "Equilibrado", "motores": "Motores", "escudo": "Escudo"}
 ## Lo que se devuelve al vender un módulo guardado.
 const MODULE_RESALE := 0.8
 ## Partidas de la versión 3: cada mejora comprada pasa a ser un módulo montado.
@@ -70,6 +77,9 @@ var ship: Loadout
 var stored_modules: Array[String] = []
 ## Puntos de escudo que quedan.
 var shield := 0.0
+## Reparto de potencia actual. No se guarda: cada partida empieza en equilibrado.
+var power_mode := "equilibrado"
+var _since_damage := 999.0
 var flags: Dictionary = {}
 ## "base" o "space": dónde aparece el jugador al cargar.
 var location := "base"
@@ -138,6 +148,8 @@ func reset() -> void:
 	ship = Loadout.from_ship(content, START_SHIP)
 	stored_modules = []
 	shield = 0.0
+	power_mode = "equilibrado"
+	_since_damage = 999.0
 	storage = Inventory.new(STORAGE_START)
 	player_name = ""
 	credits = START_CREDITS
@@ -648,6 +660,49 @@ func modules_for_sale() -> Array[String]:
 			out.append(id)
 	out.sort()
 	return out
+
+
+## Daño a la nave: primero al escudo y el sobrante al casco.
+func damage_ship(amount: int) -> void:
+	_since_damage = 0.0
+	var dmg := float(amount)
+	if shield > 0.0:
+		# Con la potencia en el escudo, aguanta un 20 % más.
+		var factor := 1.0 / 1.2 if power_mode == "escudo" else 1.0
+		var absorbed := minf(shield, dmg * factor)
+		shield -= absorbed
+		dmg -= absorbed / factor
+		shield_changed.emit(shield, ship.shield_max())
+	var to_hull := roundi(dmg)
+	if to_hull > 0:
+		set_hull(hull - to_hull)
+
+
+## Recarga del escudo: solo cuenta el tiempo que pasa de SHIELD_DELAY sin daño.
+func tick_shield(delta: float) -> void:
+	var before := _since_damage
+	_since_damage += delta
+	var top := ship.shield_max()
+	if shield >= top:
+		return
+	var regen_time := maxf(0.0, _since_damage - maxf(before, SHIELD_DELAY))
+	if regen_time <= 0.0:
+		return
+	var rate := {"motores": 0.5, "escudo": 2.0}.get(power_mode, 1.0) as float
+	shield = minf(top, shield + top * SHIELD_REGEN * rate * regen_time)
+	shield_changed.emit(shield, top)
+
+
+## Pasa al siguiente reparto de potencia y devuelve su nombre interno.
+func cycle_power() -> String:
+	power_mode = POWER_MODES[(POWER_MODES.find(power_mode) + 1) % POWER_MODES.size()]
+	ship_changed.emit()
+	return power_mode
+
+
+## Velocidades según el reparto de potencia.
+func power_speed_mult() -> float:
+	return {"motores": 1.1, "escudo": 0.9}.get(power_mode, 1.0) as float
 
 
 ## Plazas de pasaje ocupadas (los encargos de pasajeros las rellenarán).

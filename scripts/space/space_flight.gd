@@ -99,6 +99,9 @@ func _physics_process(delta: float) -> void:
 		open_system_panel()
 	if Input.is_action_just_pressed("mapa_galactico"):
 		open_galaxy_map()
+	if Input.is_action_just_pressed("potencia"):
+		var mode := GameState.cycle_power()
+		hud.show_warning("Potencia: %s" % GameState.POWER_NAMES[mode])
 
 
 func _process(delta: float) -> void:

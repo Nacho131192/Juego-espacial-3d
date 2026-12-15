@@ -60,3 +60,61 @@ func test_two_mining_lasers_add_up() -> void:
 	assert_eq(GameState.mining_power, 3.0)
 	assert_eq(space.player.bar_entries(), ["laser_minero", "dormir"] as Array[String])
 	await _close(space)
+
+
+func _with_shield() -> void:
+	GameState.new_game("Test")
+	GameState.running = false
+	GameState.ship.mount("int_1", "escudo_1c")
+	GameState.apply_ship()
+	GameState.shield = GameState.ship.shield_max()
+	GameState.power_mode = "equilibrado"
+
+
+func test_shield_absorbs_then_hull() -> void:
+	_with_shield()
+	assert_eq(GameState.shield, 30.0)
+	GameState.damage_ship(40)
+	assert_eq(GameState.shield, 0.0)
+	assert_eq(GameState.hull, 90)
+
+
+func test_no_shield_all_to_hull() -> void:
+	GameState.new_game("Test")
+	GameState.running = false
+	GameState.power_mode = "equilibrado"
+	GameState.damage_ship(15)
+	assert_eq(GameState.hull, 85)
+	assert_eq(GameState.shield, 0.0)
+
+
+func test_shield_regen_waits() -> void:
+	_with_shield()
+	GameState.damage_ship(30)
+	assert_eq(GameState.shield, 0.0)
+	GameState.tick_shield(5.0)
+	GameState.tick_shield(1.0)
+	assert_eq(GameState.shield, 0.0)
+	GameState.tick_shield(1.0)
+	assert_true(absf(GameState.shield - 3.0) < 0.001, str(GameState.shield))
+
+
+func test_power_cycle_and_effects() -> void:
+	_with_shield()
+	assert_eq(GameState.cycle_power(), "motores")
+	assert_eq(GameState.power_speed_mult(), 1.1)
+	assert_eq(GameState.cycle_power(), "escudo")
+	assert_eq(GameState.power_speed_mult(), 0.9)
+	GameState.damage_ship(12)
+	assert_eq(GameState.shield, 20.0)
+	assert_eq(GameState.cycle_power(), "equilibrado")
+	assert_eq(GameState.power_speed_mult(), 1.0)
+
+
+func test_power_key_in_help() -> void:
+	assert_true(InputMap.has_action("potencia"))
+	var found := false
+	for e in preload("res://scripts/ui/controls_help.gd").ENTRIES["space"]:
+		if "potencia" in e.get("actions", []):
+			found = e["group"] == "VUELO"
+	assert_true(found, "falta «potencia» en el grupo VUELO de la ayuda")

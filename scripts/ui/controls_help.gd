@@ -10,6 +10,7 @@ const ENTRIES := {
 		{"group": "VUELO", "actions": ["morro_arriba", "morro_abajo"], "text": "Subir / bajar el morro"},
 		{"group": "VUELO", "actions": ["girar_izquierda", "girar_derecha"], "text": "Girar a izquierda / derecha"},
 		{"group": "VUELO", "actions": ["turbo"], "text": "Turbo"},
+		{"group": "VUELO", "actions": ["potencia"], "text": "Reparto de potencia: equilibrado, motores o escudo"},
 		{"group": "VUELO", "mouse": "Clic", "text": "Pilotar con el ratón (Esc lo suelta)"},
 		{"group": "ARMAS Y ACCIONES", "actions": ["disparar"], "text": "Disparar con el láser elegido"},
 		{"group": "ARMAS Y ACCIONES", "actions": ["herramienta_1", "herramienta_2", "herramienta_3"], "text": "Barra: láser de combate / láser minero / dormir"},

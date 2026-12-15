@@ -37,6 +37,7 @@ const ACTIONS := {
 	"supercrucero": [KEY_J],
 	"panel_sistema": [KEY_N],
 	"mapa_galactico": [KEY_M],
+	"potencia": [KEY_V],
 }
 
 

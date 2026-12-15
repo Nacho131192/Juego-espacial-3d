@@ -47,6 +47,7 @@ La **E** es la tecla de acción. Abajo en el centro hay una barra: eliges qué h
 | ↑ / ↓ | Subir / bajar el morro |
 | ← / → | Girar |
 | Shift | Turbo |
+| V | Reparto de potencia: equilibrado / motores (más rápido) / escudo (recarga antes) |
 | Espacio o clic | Disparar con el láser elegido |
 | E | Aterrizar en la base / atracar en la estación. Con "Dormir" elegido, dormir (sin enemigos cerca) |
 | Clic | Controlar con el ratón (Esc lo suelta) |

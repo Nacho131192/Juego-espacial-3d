@@ -203,7 +203,7 @@ func select_last_laser() -> void:
 func refresh_ship() -> void:
 	if _base.is_empty():
 		return
-	var mult: float = GameState.ship.speed_mult()
+	var mult: float = GameState.ship.speed_mult() * GameState.power_speed_mult()
 	var turn: float = GameState.ship.turn_mult()
 	cruise_speed = _base.cruise_speed * mult
 	max_speed = _base.max_speed * mult
@@ -226,6 +226,7 @@ func refresh_ship() -> void:
 func _physics_process(delta: float) -> void:
 	overheat = maxf(overheat - delta, 0.0)
 	if alive:
+		GameState.tick_shield(delta)
 		_fly(delta)
 		if controls_enabled and overheat <= 0.0:
 			_shoot(delta)
@@ -348,7 +349,7 @@ func _aim_direction(origin: Vector3) -> Vector3:
 func take_damage(amount: int, _kind := "combat", invulnerability := 0.15) -> void:
 	if not alive or in_transit or _invulnerable > 0.0:
 		return
-	GameState.set_hull(GameState.hull - amount)
+	GameState.damage_ship(amount)
 	_invulnerable = invulnerability
 	_shake = clampf(_shake + amount / 25.0, 0.0, 1.2)
 	if GameState.hull <= 0:
