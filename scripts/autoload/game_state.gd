@@ -9,6 +9,16 @@ signal hull_changed(value: int, max_value: int)
 
 const START_CREDITS := 500
 const HOLD_START := 20
+const START_SHIP := "caza"
+## Lo que se devuelve al vender un módulo guardado.
+const MODULE_RESALE := 0.8
+## Partidas de la versión 3: cada mejora comprada pasa a ser un módulo montado.
+const UPGRADE_MIGRATION := {
+	"bodega_ampliada": ["int_1", "bodega_3"],
+	"escudo_reforzado": ["int_2", "blindaje_1"],
+	"laser_minero_mk2": ["tool_1", "laser_minero_mk2_1"],
+	"motor_salto": ["core_salto", "salto_2a"],
+}
 const BACKPACK := 30
 const STORAGE_START := 200
 const STORAGE_REPAIRED := 500
@@ -52,7 +62,12 @@ var credits := 0
 var hull := 100
 var max_hull := 100
 var mining_power := 1.0
-var upgrades: Array[String] = []
+## La nave que usas, con sus módulos (ver scripts/core/loadout.gd).
+var ship: Loadout
+## Módulos desmontados que tienes guardados (se montan desde cualquier Taller).
+var stored_modules: Array[String] = []
+## Puntos de escudo que quedan.
+var shield := 0.0
 var flags: Dictionary = {}
 ## "base" o "space": dónde aparece el jugador al cargar.
 var location := "base"
@@ -80,7 +95,6 @@ var recharge_minutes := 0.0
 ## Piratas derribados hoy en cada sistema: id → {"day": int, "count": int}.
 var pirates_down: Dictionary = {}
 ## Alcance extra del motor (mejoras, parte 2).
-var jump_range_bonus := 0.0
 ## Lo que sabes del mercado de cada estación: id → {"day": int, "state": String}.
 ## Se aprende al atracar o comprando rumores.
 var known: Dictionary = {}
@@ -119,13 +133,15 @@ func reset() -> void:
 	market.galaxy = galaxy
 	backpack = Inventory.new(BACKPACK)
 	hold = Inventory.new(HOLD_START)
+	ship = Loadout.from_ship(content, START_SHIP)
+	stored_modules = []
+	shield = 0.0
 	storage = Inventory.new(STORAGE_START)
 	player_name = ""
 	credits = START_CREDITS
 	hull = 100
 	max_hull = 100
 	mining_power = 1.0
-	upgrades = []
 	flags = {}
 	location = "base"
 	ship_position = Vector3.ZERO
@@ -137,10 +153,10 @@ func reset() -> void:
 	galaxy_seed = 1
 	recharge_minutes = 0.0
 	pirates_down = {}
-	jump_range_bonus = 0.0
 	known = {}
 	ledger = {}
 	bought = {}
+	apply_ship()
 
 
 func new_game(name: String) -> void:
@@ -194,6 +210,7 @@ func ship_destroyed() -> void:
 	hold.clear()
 	add_credits(-mini(credits, DEATH_REPAIR_COST))
 	set_hull(max_hull)
+	shield = ship.shield_max()
 	location = "base"
 	system_id = HOME_SYSTEM
 	station_id = ""
@@ -236,7 +253,7 @@ func cells() -> int:
 ## Alcance de salto con la carga actual (las células también cuentan).
 func current_range() -> float:
 	var fill := float(hold.total()) / maxi(hold.capacity, 1)
-	return galaxy.jump_range(Galaxy.BASE_RANGE + jump_range_bonus, fill)
+	return galaxy.jump_range(ship.jump_base(), fill)
 
 
 func can_jump(to: String) -> bool:
@@ -287,7 +304,7 @@ func tow_route() -> Array[String]:
 	var none: Array[String] = []
 	if galaxy.sells_cells(system_id) or _can_jump_anywhere():
 		return none
-	var route := galaxy.hops_to_cells(system_id, galaxy.jump_range(Galaxy.BASE_RANGE + jump_range_bonus, 0.0))
+	var route := galaxy.hops_to_cells(system_id, galaxy.jump_range(ship.jump_base(), 0.0))
 	return route if route.size() >= 2 else none
 
 
@@ -581,28 +598,160 @@ func _take_any(invs: Array, id: String, n: int) -> void:
 				n -= take
 
 
-## Mejoras que vende la estación donde estás (id → UpgradeData).
-func upgrades_for_sale() -> Dictionary:
-	var out := {}
+# ---------------------------------------------------------------- Módulos
+
+## Pone en la partida lo que sale de la nave equipada: bodega, casco, minería y escudo.
+func apply_ship() -> void:
+	hold.capacity = ship.hold_capacity()
+	max_hull = ship.max_hull()
+	if hull > max_hull:
+		hull = max_hull
+	mining_power = ship.mining_power()
+	shield = clampf(shield, 0.0, ship.shield_max())
+	hull_changed.emit(hull, max_hull)
+
+
+## Cambia la nave y aplica el resultado. Lo que sube el casco máximo o el escudo
+## máximo llega cargado (un blindaje o un escudo nuevos vienen enteros).
+func _change_ship(change: Callable) -> void:
+	var old_hull := ship.max_hull()
+	var old_shield := ship.shield_max()
+	change.call()
+	apply_ship()
+	if ship.max_hull() > old_hull:
+		set_hull(hull + ship.max_hull() - old_hull)
+	if ship.shield_max() > old_shield:
+		shield = minf(shield + ship.shield_max() - old_shield, ship.shield_max())
+
+
+## Módulos que vende la estación donde estás. Todas venden los módulos sin calidad
+## (bodega, blindaje, pasaje, láseres) y los de calidad C y B hasta tamaño 2; las
+## industriales, todo. Los que tienen sold_at_kinds solo se venden en esos tipos.
+func modules_for_sale() -> Array[String]:
+	var out: Array[String] = []
 	var st := trade_station()
-	for id: String in content.upgrades:
-		var u := content.upgrade(id)
-		if u.sold_at_kinds.is_empty() or (st != null and st.kind in u.sold_at_kinds):
-			out[id] = u
+	if st == null:
+		return out
+	for id: String in content.modules:
+		var m: ModuleData = content.modules[id]
+		var ok := false
+		if not m.sold_at_kinds.is_empty():
+			ok = st.kind in m.sold_at_kinds
+		elif st.kind == "industrial":
+			ok = true
+		else:
+			ok = m.rating == "" or (m.size <= 2 and m.rating in ["C", "B"])
+		if ok:
+			out.append(id)
+	out.sort()
 	return out
 
 
-## Compra una mejora: cuesta créditos y, a veces, materiales de la bodega.
-func buy_upgrade(id: String) -> bool:
-	var u: UpgradeData = upgrades_for_sale().get(id)
-	if u == null or id in upgrades or credits < u.price or not hold_has(u.requires):
-		return false
-	for k in u.requires:
-		_take_any([hold], k, int(u.requires[k]))
-	add_credits(-u.price)
-	upgrades.append(id)
-	_apply_upgrade(u)
-	return true
+## Plazas de pasaje ocupadas (los encargos de pasajeros las rellenarán).
+func seats_taken() -> int:
+	return 0
+
+
+## Huecos de bodega que quedarían si en el hueco "key" estuviera "module_id" ("" = vacío).
+func _hold_after(key: String, module_id: String) -> int:
+	var old := ship.module_at(key)
+	var new := content.module(module_id)
+	var cap := ship.hold_capacity()
+	if old and old.kind == "bodega":
+		cap -= roundi(old.value)
+	if new and new.kind == "bodega":
+		cap += roundi(new.value)
+	return cap
+
+
+func _cargo_reason(key: String, module_id: String) -> String:
+	if _hold_after(key, module_id) < hold.total():
+		return "La bodega llevaría más carga de la que cabe: vacíala antes"
+	var old := ship.module_at(key)
+	if old and old.kind == "pasaje" and seats_taken() > 0:
+		return "No puedes desmontar el módulo de pasaje con pasajeros a bordo"
+	return ""
+
+
+## "" si se puede comprar y montar el módulo en el hueco; si no, el motivo.
+func why_not_buy(key: String, module_id: String) -> String:
+	var m := content.module(module_id)
+	if m == null or not module_id in modules_for_sale():
+		return "Aquí no se vende ese módulo"
+	var fit := ship.why_not_fit(key, module_id)
+	if fit != "":
+		return fit
+	if credits < m.price:
+		return "Te faltan %d créditos" % (m.price - credits)
+	if not hold_has(m.requires):
+		var parts: Array[String] = []
+		for k in m.requires:
+			parts.append("%d× %s (llevas %d)" % [int(m.requires[k]), content.label(k), hold_count(k)])
+		return "Faltan materiales en la bodega: " + ", ".join(parts)
+	return _cargo_reason(key, module_id)
+
+
+## Compra el módulo y lo monta; el que había va a tus módulos guardados.
+## Devuelve "" si se hizo; si no, el motivo.
+func buy_module(key: String, module_id: String) -> String:
+	var why := why_not_buy(key, module_id)
+	if why != "":
+		return why
+	var m := content.module(module_id)
+	for k in m.requires:
+		_take_any([hold], k, int(m.requires[k]))
+	add_credits(-m.price)
+	_change_ship(func() -> void:
+		var old := ship.mount(key, module_id)
+		if old != "":
+			stored_modules.append(old))
+	return ""
+
+
+func why_not_unmount(key: String) -> String:
+	if ship.slot_type(key) == "core":
+		return "Las piezas básicas no se desmontan: cámbialas por otra"
+	if ship.module_at(key) == null:
+		return "El hueco está vacío"
+	return _cargo_reason(key, "")
+
+
+## Desmonta el módulo y lo guarda. Devuelve "" si se hizo; si no, el motivo.
+func unmount_module(key: String) -> String:
+	var why := why_not_unmount(key)
+	if why != "":
+		return why
+	_change_ship(func() -> void:
+		stored_modules.append(ship.unmount(key)))
+	return ""
+
+
+## Monta un módulo guardado; el que había pasa a guardados.
+func mount_stored(key: String, module_id: String) -> String:
+	if not module_id in stored_modules:
+		return "No tienes ese módulo guardado"
+	var why := ship.why_not_fit(key, module_id)
+	if why == "":
+		why = _cargo_reason(key, module_id)
+	if why != "":
+		return why
+	_change_ship(func() -> void:
+		stored_modules.erase(module_id)
+		var old := ship.mount(key, module_id)
+		if old != "":
+			stored_modules.append(old))
+	return ""
+
+
+## Vende un módulo guardado por el 80 % de su precio. Devuelve lo cobrado.
+func sell_stored(module_id: String) -> int:
+	var m := content.module(module_id)
+	if m == null or not module_id in stored_modules:
+		return 0
+	stored_modules.erase(module_id)
+	var got := roundi(m.price * MODULE_RESALE)
+	add_credits(got)
+	return got
 
 
 ## Unidades de un objeto en la mochila y el almacén, contando todas las calidades.
@@ -721,26 +870,14 @@ func repair_base() -> bool:
 	return true
 
 
-func _apply_upgrade(u: UpgradeData) -> void:
-	match u.stat:
-		"hold_capacity":
-			hold.capacity = int(u.value)
-		"mining_power":
-			mining_power = u.value
-		"max_hull":
-			max_hull = int(u.value)
-			set_hull(max_hull)
-		"jump_range":
-			jump_range_bonus += u.value
-
-
 func to_dict() -> Dictionary:
 	return {
-		"version": 3,
+		"version": 4,
 		"player_name": player_name,
 		"credits": credits,
 		"hull": hull,
-		"upgrades": upgrades.duplicate(),
+		"ship": ship.to_dict(),
+		"stored_modules": stored_modules.duplicate(),
 		"flags": flags.duplicate(),
 		"location": location,
 		"ship_position": [ship_position.x, ship_position.y, ship_position.z],
@@ -780,12 +917,19 @@ func load_dict(d: Dictionary) -> void:
 	var p: Array = d.get("ship_position", [0, 0, 0])
 	if p.size() == 3:
 		ship_position = Vector3(p[0], p[1], p[2])
-	for id in d.get("upgrades", []):
-		var u := content.upgrade(str(id))
-		if u:
-			upgrades.append(u.id)
-			_apply_upgrade(u)
-	hull = clampi(int(d.get("hull", max_hull)), 1, max_hull)
+	if d.has("ship"):
+		ship = Loadout.from_dict(content, d.ship)
+	else:
+		ship = Loadout.from_ship(content, START_SHIP)
+		for id in d.get("upgrades", []):
+			if UPGRADE_MIGRATION.has(str(id)):
+				var to: Array = UPGRADE_MIGRATION[str(id)]
+				ship.mount(str(to[0]), str(to[1]))
+	stored_modules.clear()
+	for id in d.get("stored_modules", []):
+		if content.module(str(id)) != null:
+			stored_modules.append(str(id))
+	apply_ship()
 	if d.has("clock"): clock.load_dict(d.clock)
 	if d.has("farm"): farm.load_dict(d.farm)
 	if d.has("factory"): factory.load_dict(d.factory)
@@ -831,6 +975,10 @@ func load_dict(d: Dictionary) -> void:
 	if d.has("galaxy_seed"):
 		galaxy_seed = maxi(int(d.galaxy_seed), 1)
 	recharge_minutes = maxf(float(d.get("recharge_minutes", 0.0)), 0.0)
+	# La nave manda sobre la capacidad guardada de la bodega.
+	apply_ship()
+	hull = clampi(int(d.get("hull", max_hull)), 1, max_hull)
+	shield = ship.shield_max()
 	pirates_down = {}
 	var pd = d.get("pirates_down", {})
 	if pd is Dictionary:

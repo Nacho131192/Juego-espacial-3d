@@ -86,5 +86,5 @@ func test_v2_save_loads_with_default_markets():
 	gs.market.stations = {}
 	assert_eq(gs.system_id, "yunque")
 	assert_eq(gs.market.price(gs.content.station("ojo_de_ambar"), "hierro"), 12)
-	assert_eq(int(gs.to_dict().version), 3)
+	assert_eq(int(gs.to_dict().version), 4)
 	gs.free()

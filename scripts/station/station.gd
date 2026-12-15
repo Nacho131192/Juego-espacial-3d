@@ -13,9 +13,6 @@ const KIND_NAMES := {
 	"comercial": "comercial", "agricola": "agrícola", "cientifica": "científica",
 	"independiente": "independiente", "industrial": "industrial", "minera": "minera", "pirata": "pirata",
 }
-const UPGRADE_ICONS := {
-	"hold_capacity": "bodega", "max_hull": "escudo", "mining_power": "laser_minero", "jump_range": "motor",
-}
 const TABS := ["Vender", "Comprar", "Taller"]
 
 ## Nombre grande de la estación.
@@ -597,58 +594,14 @@ func _fill_hold_slots() -> void:
 	hold_slots_label.text = "%d ocupados · %d libres" % [used, maxi(cap - used, 0)]
 
 
+## Módulos a la venta (la pantalla de equipamiento llega en la tarea 7 del plan de naves).
 func _fill_upgrades() -> void:
 	_clear(upgrade_list)
-	var for_sale := GameState.upgrades_for_sale()
-	for id: String in for_sale:
-		var u: UpgradeData = for_sale[id]
-		var owned := id in GameState.upgrades
-		var needs: Array[String] = []
-		for k in u.requires:
-			needs.append("%d× %s (llevas %d)" % [int(u.requires[k]), GameState.content.label(k), GameState.hold_count(k)])
-		var has_mats := GameState.hold_has(u.requires)
-		var plate := PanelContainer.new()
-		var s := UiStyle.plate(UiStyle.ROW, 8)
-		s.content_margin_left = 18
-		s.content_margin_right = 18
-		s.content_margin_top = 14
-		s.content_margin_bottom = 14
-		plate.add_theme_stylebox_override("panel", s)
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 16)
-		plate.add_child(row)
-		row.add_child(UiStyle.icon_rect(UPGRADE_ICONS.get(u.stat, "caja"),
-			UiStyle.BLUE if owned else UiStyle.LABEL, 36))
-		var texts := VBoxContainer.new()
-		texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		texts.add_theme_constant_override("separation", 4)
-		row.add_child(texts)
-		texts.add_child(UiStyle.label(u.display_name, 20, UiStyle.TEXT, true))
-		var d := UiStyle.label(u.description, 14, UiStyle.TEXT_2)
-		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		texts.add_child(d)
-		if not needs.is_empty():
-			var m := UiStyle.label("Materiales en la bodega: " + ", ".join(needs), 14,
-				UiStyle.GREEN if has_mats else UiStyle.RED)
-			m.add_theme_font_override("font", UiStyle.font(600))
-			m.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			texts.add_child(m)
-		var side := VBoxContainer.new()
-		side.add_theme_constant_override("separation", 6)
-		side.alignment = BoxContainer.ALIGNMENT_CENTER
-		row.add_child(side)
-		var p := _price("INSTALADA" if owned else "%s cr" % UiStyle.thousands(u.price))
-		side.add_child(p)
-		if not owned:
-			if GameState.credits < u.price:
-				side.add_child(_why("Te faltan %s cr" % UiStyle.thousands(u.price - GameState.credits)))
-			elif not has_mats:
-				side.add_child(_why("Faltan materiales"))
-			else:
-				var b := _button("Comprar", func(): _buy_upgrade(id))
-				b.size_flags_horizontal = Control.SIZE_SHRINK_END
-				side.add_child(b)
-		upgrade_list.add_child(plate)
+	for id: String in GameState.modules_for_sale():
+		var m := GameState.content.module(id)
+		var row := _row(m.display_name, m.description)
+		Modal.row_box(row).add_child(_price("%s cr" % UiStyle.thousands(m.price)))
+		upgrade_list.add_child(row)
 
 
 func _fill_repair() -> void:
@@ -727,12 +680,6 @@ func _buy_rumors() -> void:
 func _repair_hull() -> void:
 	if GameState.repair_hull():
 		info.text = "Casco reparado (%d / %d)." % [GameState.hull, GameState.max_hull]
-	_refresh()
-
-
-func _buy_upgrade(id: String) -> void:
-	if GameState.buy_upgrade(id):
-		info.text = "Mejora instalada."
 	_refresh()
 
 

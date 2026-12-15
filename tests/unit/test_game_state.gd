@@ -189,20 +189,20 @@ func test_factory_batches_from_base():
 	_cleanup(gs)
 
 
-func test_buy_upgrade_hold():
+func test_buy_second_hold():
 	var gs := _gs()
 	gs.credits = 1500
-	assert_true(gs.buy_upgrade("bodega_ampliada"))
+	assert_eq(gs.buy_module("int_1", "bodega_3"), "")
 	assert_eq(gs.hold.capacity, 40)
 	assert_eq(gs.credits, 0)
-	assert_false(gs.buy_upgrade("bodega_ampliada"))
+	assert_true(gs.buy_module("int_2", "bodega_2") != "", "sin créditos no se compra")
 	_cleanup(gs)
 
 
-func test_buy_upgrade_hull():
+func test_buy_armour_raises_hull():
 	var gs := _gs()
 	gs.credits = 5000
-	assert_true(gs.buy_upgrade("escudo_reforzado"))
+	assert_eq(gs.buy_module("int_2", "blindaje_1"), "")
 	assert_eq(gs.max_hull, 150)
 	assert_eq(gs.hull, 150)
 	_cleanup(gs)
@@ -242,7 +242,7 @@ func test_roundtrip():
 	gs.storage.add("hierro", 3)
 	gs.factory.start("placas", gs.storage)
 	gs.flags["intro_seen"] = true
-	gs.upgrades.append("laser_minero_mk2")
+	gs.ship.mount("tool_1", "laser_minero_mk2_1")
 	gs.location = "space"
 	gs.ship_position = Vector3(1, 2, 3)
 	var data = JSON.parse_string(JSON.stringify(gs.to_dict()))
@@ -254,7 +254,8 @@ func test_roundtrip():
 	assert_eq(other.farm.plots[0].state, Farm.PlotState.TILLED)
 	assert_eq(other.factory.recipe_id, "placas")
 	assert_true(other.flags.get("intro_seen", false))
-	assert_true("laser_minero_mk2" in other.upgrades)
+	assert_eq(other.ship.slots["tool_1"], "laser_minero_mk2_1")
+	assert_eq(other.mining_power, 2.0)
 	assert_eq(other.location, "space")
 	assert_eq(other.ship_position, Vector3(1, 2, 3))
 	assert_eq(other.player_name, "Test")
@@ -410,7 +411,7 @@ func test_galaxy_roundtrip():
 	gs.add_recharge(30.0)
 	gs.station_id = "granero_cuna"
 	var d: Dictionary = JSON.parse_string(JSON.stringify(gs.to_dict()))
-	assert_eq(int(d.version), 3)
+	assert_eq(int(d.version), 4)
 	var gs2 := _gs()
 	gs2.load_dict(d)
 	assert_eq(gs2.system_id, "cuna_verde")
@@ -486,12 +487,12 @@ func test_engine_upgrade_needs_materials_and_extends_range():
 	gs.credits = 3000
 	gs.system_id = "yunque"
 	gs.station_id = "taller_yunque"
-	assert_false(gs.buy_upgrade("motor_salto"), "faltan materiales")
+	assert_true("materiales" in gs.buy_module("core_salto", "salto_2a"), "faltan materiales")
 	assert_eq(gs.credits, 3000)
 	gs.hold.add("aleacion_titanio", 2)
 	gs.hold.add("circuitos", 2)
 	gs.hold.add("ambar_estelar", 1)
-	assert_true(gs.buy_upgrade("motor_salto"))
+	assert_eq(gs.buy_module("core_salto", "salto_2a"), "")
 	assert_eq(gs.credits, 500)
 	assert_eq(gs.hold.total(), 0)
 	assert_eq(gs.current_range(), 14.0)
@@ -500,7 +501,7 @@ func test_engine_upgrade_needs_materials_and_extends_range():
 	gs2.load_dict(d)
 	gs2.hold.clear()
 	assert_eq(gs2.current_range(), 14.0)
-	assert_true("motor_salto" in gs2.upgrades)
+	assert_eq(gs2.ship.slots["core_salto"], "salto_2a")
 	_cleanup(gs)
 	_cleanup(gs2)
 
@@ -513,9 +514,9 @@ func test_upgrade_not_sold_at_wrong_station():
 	gs.hold.add("circuitos", 2)
 	gs.hold.add("ambar_estelar", 1)
 	gs.station_id = "ojo_de_ambar"
-	assert_false(gs.buy_upgrade("motor_salto"))
-	assert_eq(gs.upgrades_for_sale().has("motor_salto"), false)
-	assert_true(gs.upgrades_for_sale().has("bodega_ampliada"))
+	assert_true(gs.buy_module("core_salto", "salto_2a") != "")
+	assert_false("salto_2a" in gs.modules_for_sale())
+	assert_true("bodega_3" in gs.modules_for_sale())
 	_cleanup(gs)
 
 
@@ -828,7 +829,7 @@ func test_upgrade_accepts_quality_materials():
 	gs.hold.add("circuitos#1", 2)
 	gs.hold.add("ambar_estelar", 1)
 	assert_eq(gs.hold_count("aleacion_titanio"), 2)
-	assert_true(gs.buy_upgrade("motor_salto"))
+	assert_eq(gs.buy_module("core_salto", "salto_2a"), "")
 	assert_eq(gs.hold.total(), 0)
 	_cleanup(gs)
 
@@ -918,3 +919,91 @@ func test_flash_message_shows_night_details():
 	sm.flash_message("Caes rendido…", 0.05)
 	assert_false(sm.night_plate.visible, "sin detalles no hay placa")
 	await tree.create_timer(0.6).timeout
+
+
+func test_new_game_uses_caza():
+	var gs := _gs()
+	assert_eq(gs.hold.capacity, 20)
+	assert_eq(gs.max_hull, 100)
+	assert_eq(gs.current_range(), 10.0)
+	assert_eq(gs.ship.ship_id, "caza")
+	_cleanup(gs)
+
+
+func test_old_save_keeps_all_four_upgrades():
+	var gs := _gs()
+	var d: Dictionary = JSON.parse_string(JSON.stringify(gs.to_dict()))
+	d.erase("ship")
+	d.erase("stored_modules")
+	d["version"] = 3
+	d["upgrades"] = ["bodega_ampliada", "escudo_reforzado", "laser_minero_mk2", "motor_salto"]
+	d["hull"] = 150
+	var gs2 := _gs()
+	gs2.load_dict(d)
+	assert_eq(gs2.hold.capacity, 40)
+	assert_eq(gs2.max_hull, 150)
+	assert_eq(gs2.hull, 150)
+	assert_eq(gs2.mining_power, 2.0)
+	assert_eq(gs2.ship.jump_base(), 14.0)
+	assert_true(gs2.ship.energy_used() <= gs2.ship.energy_total())
+	_cleanup(gs)
+	_cleanup(gs2)
+
+
+func test_buy_module_reasons():
+	var gs := _gs()
+	gs.credits = 0
+	var why: String = gs.buy_module("int_1", "escudo_1c")
+	assert_true("créditos" in why, why)
+	assert_eq(gs.ship.slots["int_1"], "")
+	gs.credits = 5000
+	assert_eq(gs.buy_module("int_1", "escudo_1c"), "")
+	assert_eq(gs.credits, 5000 - gs.content.module("escudo_1c").price)
+	assert_eq(gs.shield, gs.ship.shield_max())
+	assert_eq(gs.shield, 30.0)
+	_cleanup(gs)
+
+
+func test_cannot_unmount_hold_with_cargo():
+	var gs := _gs()
+	gs.credits = 5000
+	assert_eq(gs.buy_module("int_1", "bodega_3"), "")
+	gs.hold.clear()
+	gs.hold.add("hierro", 30)
+	var why: String = gs.why_not_unmount("int_1")
+	assert_true("carga" in why, why)
+	assert_true(gs.unmount_module("int_1") != "")
+	assert_eq(gs.hold.capacity, 40)
+	assert_true("carga" in gs.why_not_buy("int_1", "bodega_1"), "cambiar por una bodega menor tampoco")
+	_cleanup(gs)
+
+
+func test_stored_and_sold():
+	var gs := _gs()
+	gs.credits = 5000
+	assert_eq(gs.buy_module("int_1", "escudo_1c"), "")
+	assert_eq(gs.unmount_module("int_1"), "")
+	assert_eq(gs.stored_modules, ["escudo_1c"] as Array[String])
+	assert_eq(gs.shield, 0.0)
+	var before: int = gs.credits
+	assert_eq(gs.sell_stored("escudo_1c"), roundi(gs.content.module("escudo_1c").price * 0.8))
+	assert_eq(gs.credits, before + roundi(gs.content.module("escudo_1c").price * 0.8))
+	assert_eq(gs.stored_modules.size(), 0)
+	assert_eq(gs.mount_stored("int_1", "escudo_1c"), "No tienes ese módulo guardado")
+	_cleanup(gs)
+
+
+func test_save_round_trip_v4():
+	var gs := _gs()
+	gs.credits = 9000
+	assert_eq(gs.buy_module("int_1", "escudo_1c"), "")
+	assert_eq(gs.buy_module("int_1", "escudo_1b"), "")
+	assert_eq(gs.stored_modules, ["escudo_1c"] as Array[String])
+	var d: Dictionary = JSON.parse_string(JSON.stringify(gs.to_dict()))
+	assert_eq(int(d["version"]), 4)
+	var gs2 := _gs()
+	gs2.load_dict(d)
+	assert_eq(gs2.ship.to_dict(), gs.ship.to_dict())
+	assert_eq(gs2.stored_modules, ["escudo_1c"] as Array[String])
+	_cleanup(gs)
+	_cleanup(gs2)

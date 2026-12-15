@@ -119,11 +119,9 @@ func test_every_seed_is_sold_somewhere():
 
 func test_engine_upgrade_sheet():
 	var db := _db()
-	var u := db.upgrade("motor_salto")
-	assert_eq(u.requires, {"aleacion_titanio": 2, "circuitos": 2, "ambar_estelar": 1})
-	assert_eq(u.price, 2500)
-	assert_eq(u.sold_at_kinds, ["industrial"])
-	assert_eq(u.stat, "jump_range")
-	assert_eq(u.value, 4.0)
-	assert_eq(db.upgrades.size(), 4)
-	assert_eq(db.upgrade("bodega_ampliada").sold_at_kinds, [])
+	var m := db.module("salto_2a")
+	assert_eq(m.requires, {"aleacion_titanio": 2, "circuitos": 2, "ambar_estelar": 1})
+	assert_eq(m.price, 2500)
+	assert_eq(m.sold_at_kinds, ["industrial"])
+	assert_eq(m.value, 14.0)
+	assert_true(db.module("bodega_3").sold_at_kinds.is_empty())

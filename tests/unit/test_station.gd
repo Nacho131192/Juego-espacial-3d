@@ -80,13 +80,12 @@ func test_engine_upgrade_only_at_industrial_stations():
 	var s := _open("yunque", "taller_yunque", 5000)
 	await tree.process_frame
 	var text := _labels(s.upgrade_list)
-	assert_true("Motor de salto mejorado" in text, text)
-	assert_true("2× Aleación de titanio" in text, text)
-	assert_true("Bodega ampliada" in text)
+	assert_true("Motor de salto 2A" in text, text)
+	assert_true("Bodega (tamaño 3)" in text, text)
 	s.free()
 	var s2 := _open("brasa", "ojo_de_ambar", 5000)
 	await tree.process_frame
-	assert_false("Motor de salto mejorado" in _labels(s2.upgrade_list))
+	assert_false("Motor de salto 2A" in _labels(s2.upgrade_list))
 	s2.free()
 
 

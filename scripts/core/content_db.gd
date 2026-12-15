@@ -5,7 +5,6 @@ extends RefCounted
 var items: Dictionary = {}
 var crops: Dictionary = {}
 var recipes: Dictionary = {}
-var upgrades: Dictionary = {}
 var systems: Dictionary = {}
 var stations: Dictionary = {}
 var modules: Dictionary = {}
@@ -18,7 +17,6 @@ func load_all(root := "res://data") -> void:
 	items = _load_dir(root + "/items")
 	crops = _load_dir(root + "/crops")
 	recipes = _load_dir(root + "/recipes")
-	upgrades = _load_dir(root + "/upgrades")
 	systems = _load_dir(root + "/systems")
 	modules = _load_dir(root + "/modules")
 	ships = _load_dir(root + "/ships")
@@ -43,11 +41,6 @@ func recipe(id: String) -> RecipeData:
 	return recipes.get(id)
 
 
-func upgrade(id: String) -> UpgradeData:
-	return upgrades.get(id)
-
-
-## Nombre para mostrar de un objeto del inventario.
 func label(key: String) -> String:
 	var it := item(key)
 	if it == null:
